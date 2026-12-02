@@ -1,0 +1,5 @@
+memory_growth switch off
+Inputs before 7. Inputs after 6.
+Test exit 0.
+.                                                                        [100%]
+1 passed in 6.72s

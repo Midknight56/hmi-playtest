@@ -1,0 +1,14 @@
+low_contrast switch on
+Inputs before 3. Inputs after 2.
+Test exit 1.
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________________ test_replayed_bug_is_absent __________________________
+build/8-G/generated/test_low_contrast.py:15: in test_replayed_bug_is_absent
+    assert not any((bug.kind, bug.screen) == EXPECTED for bug in observed), (
+E   AssertionError: Found low_contrast on screen 02ea7ed7d6772856f1c07e4b6c1b029c
+E   assert not True
+E    +  where True = any(<generator object test_replayed_bug_is_absent.<locals>.<genexpr> at 0x744e4b963030>)
+=========================== short test summary info ============================
+FAILED build/8-G/generated/test_low_contrast.py::test_replayed_bug_is_absent
+1 failed in 4.39s

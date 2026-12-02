@@ -1,0 +1,14 @@
+memory_growth switch on
+Inputs before 7. Inputs after 6.
+Test exit 1.
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________________ test_replayed_bug_is_absent __________________________
+build/8-G/generated/test_memory_growth.py:19: in test_replayed_bug_is_absent
+    assert not any((bug.kind, bug.screen) == EXPECTED for bug in observed), (
+E   AssertionError: Found memory_growth on screen 6b238aae300b6819f56381c42c3aaf8a
+E   assert not True
+E    +  where True = any(<generator object test_replayed_bug_is_absent.<locals>.<genexpr> at 0x7580fd283440>)
+=========================== short test summary info ============================
+FAILED build/8-G/generated/test_memory_growth.py::test_replayed_bug_is_absent
+1 failed in 7.93s

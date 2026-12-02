@@ -1,0 +1,14 @@
+slow_response switch on
+Inputs before 5. Inputs after 4.
+Test exit 1.
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________________ test_replayed_bug_is_absent __________________________
+build/8-G/generated/test_slow_response.py:17: in test_replayed_bug_is_absent
+    assert not any((bug.kind, bug.screen) == EXPECTED for bug in observed), (
+E   AssertionError: Found slow_response on screen 8aadfde84e8ebf9353a8e2e940b3f6b6
+E   assert not True
+E    +  where True = any(<generator object test_replayed_bug_is_absent.<locals>.<genexpr> at 0x763817903440>)
+=========================== short test summary info ============================
+FAILED build/8-G/generated/test_slow_response.py::test_replayed_bug_is_absent
+1 failed in 8.60s

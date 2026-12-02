@@ -1,0 +1,28 @@
+Checking crash
+crash: 5 to 4 inputs
+PASS T8: crash fails with the switch on and passes with it off
+Checking freeze
+freeze: 5 to 4 inputs
+PASS T8: freeze fails with the switch on and passes with it off
+Checking dead_button
+dead_button: 8 to 6 inputs
+PASS T8: dead_button fails with the switch on and passes with it off
+Checking cut_text
+cut_text: 3 to 2 inputs
+PASS T8: cut_text fails with the switch on and passes with it off
+Checking overlap
+overlap: 3 to 2 inputs
+PASS T8: overlap fails with the switch on and passes with it off
+Checking slow_response
+slow_response: 5 to 4 inputs
+PASS T8: slow_response fails with the switch on and passes with it off
+Checking memory_growth
+memory_growth: 7 to 6 inputs
+PASS T8: memory_growth fails with the switch on and passes with it off
+Checking low_contrast
+low_contrast: 3 to 2 inputs
+PASS T8: low_contrast fails with the switch on and passes with it off
+T8: 8/8 generated tests checked
+l4-lead-5        inactive 22240 
+
+[exited with code 0]

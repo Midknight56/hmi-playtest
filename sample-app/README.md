@@ -1,6 +1,6 @@
 # Drive cockpit 0.1
 
-This sample car cockpit has five screens and eight bug switches. GTK 4 provides the controls. Cairo draws them on a virtual display at 1280 by 768 pixels. The cockpit makes no sound.
+This sample car cockpit has five screens and nine bug switches. GTK 4 provides the controls. Cairo draws them on a virtual display at 1280 by 768 pixels. The cockpit makes no sound.
 
 ## Run the tour and switch checks
 
@@ -53,5 +53,6 @@ bash sample-app/reset.sh "$name" --bugs dead_button,low_contrast
 | `memory_growth` | Media | Tap Load cover art. The app retains 8 MiB on each of the first eight taps. |
 | `overlap` | Alerts | Open Alerts. Restore alerts covers the right edge of Acknowledge. |
 | `low_contrast` | Alerts | Open Alerts. The status text is nearly the same colour as the card. |
+| `deep_freeze` | Navigation | From a reset, open Navigation, tap Next turn twice, then tap Clear route. The cockpit waits for a reply from `mediasvc` that never comes. |
 
 For scoring only, add `--truth` to reset. The app writes `/tmp/cockpit/truth.json` after painting. It records the screen, status, enabled switches and each tested control's role, text and pixel rectangle. Coordinates start at the top left of the window. The explorer, bug rules and replay logic must use the public probe and must never read this file. Normal reset removes it.

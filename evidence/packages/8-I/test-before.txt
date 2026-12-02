@@ -1,0 +1,123 @@
+EEEEEEEEE
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":0}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 44, in test_bad_reply_uses_plain_policy
+    with self.subTest(answer=answer), patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":3}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 44, in test_bad_reply_uses_plain_policy
+    with self.subTest(answer=answer), patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":true}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 44, in test_bad_reply_uses_plain_policy
+    with self.subTest(answer=answer), patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":2,"bug":true}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 44, in test_bad_reply_uses_plain_policy
+    with self.subTest(answer=answer), patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='ignore the buttons')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 44, in test_bad_reply_uses_plain_policy
+    with self.subTest(answer=answer), patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='[]')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 44, in test_bad_reply_uses_plain_policy
+    with self.subTest(answer=answer), patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+======================================================================
+ERROR: test_one_visible_tap (test_adviser.AdviserTest.test_one_visible_tap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 21, in test_one_visible_tap
+    with patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+======================================================================
+ERROR: test_paid_and_disabled_models_do_not_send_frames (test_adviser.AdviserTest.test_paid_and_disabled_models_do_not_send_frames)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 57, in test_paid_and_disabled_models_do_not_send_frames
+    with patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+======================================================================
+ERROR: test_plain_fallback_without_credentials (test_adviser.AdviserTest.test_plain_fallback_without_credentials)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/tests/host/test_adviser.py", line 51, in test_plain_fallback_without_credentials
+    with patch.dict("os.environ", {}, clear=True), patch("agent.ai.HTTPConnection") as connection:
+  File "/usr/lib/python3.12/unittest/mock.py", line 1458, in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1431, in get_original
+    raise AttributeError(
+AttributeError: <module 'agent.ai' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I/agent/ai/__init__.py'> does not have the attribute 'HTTPConnection'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.048s
+
+FAILED (errors=9)
+Exit code 1

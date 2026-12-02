@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Check the eight planted effects on a fresh guest with the public probe."""
+"""Check the planted effects on a fresh guest with the public probe."""
 import argparse
 import subprocess
 import time
@@ -88,6 +88,45 @@ def check_dead_button(name, probe):
     print("PASS dead button leaves Temp + unchanged while Temp minus still responds")
 
 
+def check_deep_freeze(name, probe):
+    for turns in (0, 1):
+        _, nav = open_page(name, probe, "Navigation", STREETS[0], "deep_freeze")
+        for index in range(1, turns + 1):
+            tap(probe, nav["Next turn"])
+            state(name, "navigation", STREETS[index])
+        tap(probe, nav["Clear route"])
+        state(name, "navigation", "Route cleared")
+
+    for switch in (None, "deep_freeze", "deep_freeze", "deep_freeze"):
+        pid, nav = open_page(name, probe, "Navigation", STREETS[0], switch)
+        for street in STREETS[1:]:
+            tap(probe, nav["Next turn"])
+            nav = state(name, "navigation", street)
+        tap(probe, nav["Clear route"])
+        if switch is None:
+            state(name, "navigation", "Route cleared")
+            continue
+        peer = int(subprocess.check_output(
+            ["qvm", "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True
+        ))
+        assert peer != pid and probe.facts(peer)["processes"][0]["name"] == "mediasvc"
+        wait_for(lambda: any(thread["tid"] == 1 and thread["state"] == "STATE_REPLY"
+                             and thread["blocked_on_pid"] == peer
+                             for thread in probe.facts(pid)["threads"]),
+                 "Clear route did not block the cockpit on mediasvc")
+        status = nav[STREETS[-1]]
+        frozen_status = crop(frame_image(probe), status).tobytes()
+        tap(probe, nav["Home"])
+        assert crop(frame_image(probe), status).tobytes() == frozen_status
+        state(name, "navigation", STREETS[-1])
+    reset(name)
+    stopped(probe, pid)
+    stopped(probe, peer)
+    absent(name, TRUTH_PATH)
+    print("PASS deep freeze needs four taps and the switch. Confirmed on three fresh replays.")
+    print("PASS reset clears both processes and scoring data.")
+
+
 def check_cut_text(name, probe):
     _, navigation = open_page(name, probe, "Navigation", STREETS[0])
     x, y, width, height = navigation[STREETS[0]]["box"]
@@ -163,6 +202,7 @@ def run(name, port):
         probe.hello()
         check_crash(name, probe)
         check_freeze(name, probe)
+        check_deep_freeze(name, probe)
         check_dead_button(name, probe)
         check_cut_text(name, probe)
         check_alerts(name, probe)
@@ -179,5 +219,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name")
     parser.add_argument("port", type=int)
+    parser.add_argument("--deep-freeze", action="store_true")
     args = parser.parse_args()
-    run(args.name, args.port)
+    if args.deep_freeze:
+        with ProbeClient("127.0.0.1", args.port) as probe:
+            probe.hello()
+            check_deep_freeze(args.name, probe)
+    else:
+        run(args.name, args.port)

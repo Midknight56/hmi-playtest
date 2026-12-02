@@ -16,11 +16,11 @@ enum { DEFROST = PAGE_COUNT, TEMP_UP, TEMP_DOWN, FAN, NEXT_TURN, CLEAR_ROUTE,
 enum { AUTO_MODE, DEFROST_MODE, FAN_MODE };
 enum { TEMP_MIN = 16, TEMP_MAX = 30, TEMP_DEFAULT = 22 };
 enum { CRASH, FREEZE, DEAD_BUTTON, CUT_TEXT, OVERLAP, SLOW_RESPONSE, MEMORY_GROWTH,
-       LOW_CONTRAST, BUG_COUNT };
+       LOW_CONTRAST, DEEP_FREEZE, BUG_COUNT };
 
 static const char *const bug_names[BUG_COUNT] = {
     "crash", "freeze", "dead_button", "cut_text", "overlap", "slow_response",
-    "memory_growth", "low_contrast"
+    "memory_growth", "low_contrast", "deep_freeze"
 };
 
 typedef struct {
@@ -186,6 +186,13 @@ static void retain_cover(Cockpit *app)
     g_ptr_array_add(app->retained, cover);
 }
 
+static void wait_for_media(Cockpit *app)
+{
+    const char request = 1;
+    if (MsgSend(app->peer_connection, &request, sizeof request, NULL, 0) == -1)
+        g_warning("Media service disconnected");
+}
+
 static void button_clicked(GtkButton *button, gpointer user)
 {
     Cockpit *app = user;
@@ -198,9 +205,7 @@ static void button_clicked(GtkButton *button, gpointer user)
     switch (action) {
     case DEFROST:
         if (planted(app, FREEZE)) {
-            const char request = 1;
-            if (MsgSend(app->peer_connection, &request, sizeof request, NULL, 0) == -1)
-                g_warning("Media service disconnected");
+            wait_for_media(app);
             return;
         }
         app->climate_mode = app->climate_mode == DEFROST_MODE ? AUTO_MODE : DEFROST_MODE;
@@ -218,7 +223,14 @@ static void button_clicked(GtkButton *button, gpointer user)
         app->street = app->route_cleared ? 0 : (app->street + 1) % G_N_ELEMENTS(streets);
         app->route_cleared = FALSE;
         break;
-    case CLEAR_ROUTE: app->route_cleared = TRUE; break;
+    case CLEAR_ROUTE:
+        if (planted(app, DEEP_FREEZE) && !app->route_cleared
+            && app->street == G_N_ELEMENTS(streets) - 1) {
+            wait_for_media(app);
+            return;
+        }
+        app->route_cleared = TRUE;
+        break;
     case PLAY_PAUSE: app->playing = !app->playing; break;
     case NEXT_TRACK:
         if (!planted(app, SLOW_RESPONSE)) {
@@ -369,7 +381,8 @@ int main(int argc, char **argv)
     }
 
     int result = 1;
-    if (!planted(&app, FREEZE) || start_peer(&app)) {
+    gboolean needs_peer = planted(&app, FREEZE) || planted(&app, DEEP_FREEZE);
+    if (!needs_peer || start_peer(&app)) {
         app.retained = g_ptr_array_new_with_free_func(g_free);
         GtkApplication *application = gtk_application_new("org.hmi.drive", G_APPLICATION_NON_UNIQUE);
         g_signal_connect(application, "activate", G_CALLBACK(activate), &app);

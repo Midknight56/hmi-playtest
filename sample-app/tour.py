@@ -124,6 +124,9 @@ def run(name, port, frame_dir=None):
 
     second_pid = reset(name)
     assert second_pid != first_pid, "Reset reused the same process"
+    stopped = subprocess.run(["qvm", "ssh", name, f"kill -0 {first_pid} 2>/dev/null"],
+                             capture_output=True, check=False)
+    assert stopped.returncode == 1, f"Reset left process {first_pid} running"
     with ProbeClient("127.0.0.1", port) as probe:
         controls, _, _ = visible_state(name, probe, HOME)
         # Wait for the full start view to settle and match the first launch.

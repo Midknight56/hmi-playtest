@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 name=${1:?usage: T5.sh <fresh machine name>}
+shift
 
 for ((attempt=1; ; ++attempt)); do
     if start=$(scripts/target-up.sh "$name" 2>&1); then
@@ -26,4 +27,6 @@ fi
 bash sample-app/install.sh "$name"
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
-python3 sample-app/tour.py "$name" "$port"
+python=${PYTHON:-python3}
+if [[ -z ${PYTHON:-} && -x build/venv/bin/python ]]; then python=build/venv/bin/python; fi
+"$python" sample-app/tour.py "$name" "$port" "$@"

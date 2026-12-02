@@ -1,0 +1,10 @@
+PASS default launch omits scoring data
+PASS crash stops the cockpit process
+PASS freeze blocks on the cockpit peer and reset clears both processes
+PASS dead button leaves Arm unchanged while Hold still responds
+PASS cut text removes the end of the waypoint label from the frame
+PASS overlap covers part of Acknowledge
+PASS low contrast dims the visible alert status
+PASS slow response delays the route change and Reset route cancels it
+PASS memory growth raises cockpit memory across three samples
+PASS clean reset clears planted switches and scoring data

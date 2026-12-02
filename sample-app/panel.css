@@ -1,83 +1,59 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 window {
-    background: #0b1522;
-    color: #eff6ff;
+    background: #111517;
+    color: #f2f6f5;
     font-family: sans-serif;
 }
 .rail {
-    background: #111f30;
-    border-bottom: 1px solid #30465a;
-}
-.brand {
-    color: #eaf7ff;
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: 2px;
+    background: #171c1f;
+    border-bottom: 1px solid #30383b;
 }
 .heading {
-    color: #f4f8ff;
-    font-size: 48px;
+    color: #f2f6f5;
+    font-size: 60px;
     font-weight: 800;
-}
-.status-card, .guide {
-    background: #122437;
-    border: 1px solid #36516a;
-    border-radius: 16px;
 }
 .status-card {
-    background: #102b33;
-    border-color: #34706e;
+    background: #1e2728;
+    border: 1px solid #394647;
+    border-left: 4px solid #52bdaa;
+    border-radius: 22px;
 }
 .field {
-    color: #a7c4d3;
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 2px;
+    color: #b3c1c0;
+    font-size: 23px;
+    font-weight: 600;
 }
 .status {
-    color: #d4fff6;
-    font-size: 34px;
-    font-weight: 800;
+    color: #f2f6f5;
+    font-size: 44px;
+    font-weight: 750;
 }
 .status.muted {
-    color: #18343b;
-}
-.guide-title {
-    color: #f4f8ff;
-    font-size: 25px;
-    font-weight: 800;
-}
-.guide-copy {
-    color: #b4cbdc;
-    font-size: 20px;
-    line-height: 1.5;
-}
-.footer {
-    color: #9db8cd;
-    font-size: 16px;
-    letter-spacing: 2px;
+    color: #24302f;
 }
 button {
-    background: #233e58;
-    border: 1px solid #567996;
-    border-radius: 10px;
+    background: #252d30;
+    border: 1px solid #404b4f;
+    border-radius: 16px;
     box-shadow: none;
-    color: #f4f8ff;
-    font-size: 20px;
+    color: #f2f6f5;
+    font-size: 27px;
     font-weight: 700;
 }
 button.tab {
-    background: #192a3e;
-    border-color: #38536d;
+    background: #20272a;
+    border-color: #303b3e;
+    font-size: 24px;
 }
 button.selected, button.primary {
-    background: #15545e;
-    border-color: #46a9a8;
+    background: #1d4640;
+    border-color: #52bdaa;
 }
 button:active {
-    background: #346380;
+    background: #306057;
 }
 button:focus-visible {
-    outline: 2px solid #b4fff0;
-    outline-offset: 1px;
+    outline: 2px solid #83d7ca;
+    outline-offset: 2px;
 }

@@ -1,0 +1,5 @@
+dead_button switch off
+Inputs before 8. Inputs after 6.
+Test exit 0.
+.                                                                        [100%]
+1 passed in 6.53s

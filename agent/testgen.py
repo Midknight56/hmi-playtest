@@ -11,4 +11,27 @@ def write_test(bug: Bug, destination: Path) -> Path:
     The test asserts the confirmed bug is absent after replaying the stored actions.
     Return the created file path.
     """
-    raise NotImplementedError
+    actions = "".join(
+        f"    Action(InputKind.{action.kind.name}, {action.x}, {action.y}, "
+        f"{action.contact}, {action.value}, {action.flags}),\n"
+        for action in bug.actions
+    )
+    source = f'''# SPDX-License-Identifier: Apache-2.0
+from agent.probe_client import Action, InputKind
+
+
+EXPECTED = {(bug.kind, bug.screen)!r}
+ACTIONS = (
+{actions})
+
+
+def test_replayed_bug_is_absent(replay):
+    observed = replay(ACTIONS)
+    kind, screen = EXPECTED
+    assert not any((bug.kind, bug.screen) == EXPECTED for bug in observed), (
+        f"Found {{kind}} on screen {{screen}}"
+    )
+'''
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(source, encoding="utf-8", newline="\n")
+    return destination

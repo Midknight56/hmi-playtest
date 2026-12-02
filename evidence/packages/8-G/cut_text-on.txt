@@ -1,0 +1,14 @@
+cut_text switch on
+Inputs before 3. Inputs after 2.
+Test exit 1.
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________________ test_replayed_bug_is_absent __________________________
+build/8-G/generated/test_cut_text.py:15: in test_replayed_bug_is_absent
+    assert not any((bug.kind, bug.screen) == EXPECTED for bug in observed), (
+E   AssertionError: Found cut_text on screen 5e1c4a51e2e651e8c1957e40393e68dc
+E   assert not True
+E    +  where True = any(<generator object test_replayed_bug_is_absent.<locals>.<genexpr> at 0x78b689a82f60>)
+=========================== short test summary info ============================
+FAILED build/8-G/generated/test_cut_text.py::test_replayed_bug_is_absent - As...
+1 failed in 5.48s

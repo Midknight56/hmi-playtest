@@ -1,0 +1,5 @@
+slow_response switch off
+Inputs before 5. Inputs after 4.
+Test exit 0.
+.                                                                        [100%]
+1 passed in 4.33s

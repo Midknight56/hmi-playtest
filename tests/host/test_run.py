@@ -118,16 +118,17 @@ def test_command_confirms_freeze_and_writes_report(target, tmp_path):
     page = (out / "index.html").read_text(encoding="utf-8")
     assert '1 confirmed' in page
     assert page.count('<article class="finding" data-kind="freeze"') == 1
-    assert SCREEN in page and "helper" in page and "Replay steps" in page
-    assert "Down at (72, 40)" in page and "Up at (72, 40)" in page
+    assert f'data-screen="{SCREEN}"' in page and "helper" in page and "Replay steps" in page
+    assert "Tap at (72, 40)" in page and "2 steps before shortening. 1 step after." in page
     image, = list((out / "assets/1/clip").iterdir())
     assert image.stat().st_size > 0
+    assert {path.name for path in (out / "assets/1/screens").iterdir()} == {"before.png", "after.png"}
     test, = list((out / "assets/1/test").glob("*.py"))
     assert "test_replayed_bug_is_absent" in test.read_text(encoding="utf-8")
     assert [(action.kind, action.x, action.y) for action in run_path(str(test))["ACTIONS"]] == [
         (InputKind.DOWN, 72, 40), (InputKind.UP, 72, 40),
     ]
-    assert "Up at (152, 40)" in page
+    assert "Tap at (152, 40)" in page
     assert image.name in page and test.name in page
     assert {100, 101, 102, 103} <= set(app.replayed_taps)
     assert {100, 101, 102, 103} <= set(app.lookups)
@@ -186,3 +187,25 @@ def test_one_cause_on_two_screen_states_is_one_finding():
     short = Bug("freeze", "screen-b", "Go froze the screen for 2.204 s. Blocked on peer.", (tap,) * 3, {})
     other = Bug("freeze", "screen-b", "Stop froze the screen for 2.2 s. Blocked on peer.", (tap,) * 4, {})
     assert _distinct([long, short, other]) == [short, other]
+
+
+def test_replay_limit_keeps_the_last_path_confirmed_three_times(monkeypatch):
+    from agent import run as playtest
+    from agent.oracles import Bug
+    from agent.probe_client import Action
+
+    monkeypatch.setattr(playtest, "REPLAY_LIMIT", 6)
+    tap = (Action(InputKind.DOWN, 44, 53), Action(InputKind.UP, 44, 53))
+    extra = (Action(InputKind.DOWN, 205, 112), Action(InputKind.UP, 205, 112))
+    bug = Bug("freeze", "example-screen", "The panel froze.", (*extra, *tap), {})
+    attempts = []
+
+    def replay(actions):
+        attempts.append(tuple(actions))
+        return (bug,) if tap[1] in actions else ()
+
+    best, capped = playtest._reduce(bug, replay)
+    assert capped and best.actions == bug.actions
+    assert len(attempts) == 6
+    assert all((tap[0] in path) == (tap[1] in path) for path in attempts)
+    assert attempts.count(tap) < 3

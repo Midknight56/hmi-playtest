@@ -1,0 +1,13 @@
+make: Entering directory '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-K/tests/host'
+mkdir -p ../../build/host
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -I../../probe/core test_proto.c ../../probe/core/proto.c -o ../../build/host/test_proto
+../../build/host/test_proto ../../build/host/fixture.bin
+PASS header, limits and frame fixture
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -I../../probe/core test_tiles.c ../../probe/core/proto.c ../../probe/core/tiles.c -o ../../build/host/test_tiles
+../../build/host/test_tiles
+PASS host tiles: full, unchanged, pixel order, clipped edges, reconstruction
+cd ../.. && PYTHONDONTWRITEBYTECODE=1 /mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-K/build/venv/bin/python -m pytest -q tests/host
+.................................................. [ 89%]
+......                                                                   [100%]
+56 passed, 22 subtests passed in 23.15s
+make: Leaving directory '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-K/tests/host'

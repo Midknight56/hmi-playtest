@@ -7,27 +7,40 @@ from pathlib import Path
 from shutil import copyfile
 from urllib.parse import quote
 
-from agent.map import ScreenMap
-from agent.oracles import Bug
-from agent.probe_client import Action, Facts, InputKind
+from PIL import Image
 
+from agent.map import ScreenMap, Step
+from agent.oracles import Bug
+from agent.perception import View
+from agent.probe_client import Action, Facts, InputKind
+from agent.shrink import action_groups
+
+from ._labels import ScreenText
 from ._style import STYLE
 
 
 @dataclass(frozen=True)
 class Finding:
-    """A confirmed bug, its local clip, and its generated test file."""
+    """A bug with its observation clip, replay trace and generated test."""
     bug: Bug
     clip: Path
     test: Path
+    steps: tuple[Step, ...] | None = None
+    original_steps: int | None = None
+    capped: bool = False
+    observed_screen: str | None = None
 
 
-def write_report(screens: ScreenMap, findings: Sequence[Finding], directory: Path) -> Path:
-    """Write a local HTML page with a map, replay clips, facts and test links."""
+def write_report(screens: ScreenMap, findings: Sequence[Finding], directory: Path,
+                 *, text: ScreenText | None = None) -> Path:
+    """Write a local HTML page with finding snapshots, replay steps and a screen map."""
     directory.mkdir(parents=True, exist_ok=True)
+    text = text if text is not None else ScreenText()
     screen_ids = {key: f"screen-{index}" for index, key in enumerate(screens.views, 1)}
+    names = {key: text.title(view) or f"Screen {index}"
+             for index, (key, view) in enumerate(screens.views.items(), 1)}
     cards = [
-        _finding_card(finding, directory, index, screen_ids)
+        _finding_card(finding, directory, index, screen_ids, names, screens.steps, text)
         for index, finding in enumerate(findings, 1)
     ]
     report = directory / "index.html"
@@ -55,7 +68,7 @@ def write_report(screens: ScreenMap, findings: Sequence[Finding], directory: Pat
   <section aria-labelledby="screens">
     <div class="section-heading"><h2 id="screens">Screen map</h2>
       <span class="count">{len(screen_ids)} screens · {len(screens.steps)} observations</span></div>
-    {_screen_map(screens, screen_ids)}
+    {_screen_map(screens, screen_ids, names, text)}
   </section>
 </main>
 </body>
@@ -75,36 +88,71 @@ def _copy_asset(source: Path, directory: Path, index: int, role: str) -> str:
     return quote(relative.as_posix())
 
 
-def _finding_card(
-    finding: Finding, directory: Path, index: int, screen_ids: dict[str, str]
-) -> str:
+def _snapshots(finding: Finding, steps: Sequence[Step], directory: Path, index: int) -> str:
+    folder = Path("assets", str(index), "screens")
+    (directory / folder).mkdir(parents=True, exist_ok=True)
+    trigger = action_groups(tuple(step.action for step in steps))
+    if trigger:
+        last = max(trigger, key=lambda group: group[-1])
+        views = (steps[last[0]].before, steps[last[-1]].after)
+    else:
+        views = (None, None)
+
+    figures = []
+    for view, caption in zip(views, ("Before", "After"), strict=True):
+        target = folder / (caption.lower() + ".png")
+        if view is not None and view.frame.tiles:
+            frame = view.frame
+            Image.frombytes("RGBA", (frame.width, frame.height), frame.tiles[0].pixels).save(directory / target)
+        elif finding.clip.suffix.lower() in {".gif", ".png", ".apng", ".webp", ".jpg", ".jpeg"}:
+            with Image.open(finding.clip) as clip:
+                if caption == "After":
+                    clip.seek(getattr(clip, "n_frames", 1) - 1)
+                clip.convert("RGBA").save(directory / target)
+        else:
+            figures.append(f'<figure><figcaption>{caption}</figcaption><p>Screenshot unavailable.</p></figure>')
+            continue
+        figures.append(f'<figure><figcaption>{caption}</figcaption>'
+                       f'<img src="{target.as_posix()}" alt="{caption} the finding"></figure>')
+    return '<div class="snapshots">' + "".join(figures) + "</div>"
+
+
+def _finding_card(finding: Finding, directory: Path, index: int, screen_ids: dict[str, str],
+                  names: dict[str, str], observed: Sequence[Step], text: ScreenText) -> str:
     bug = finding.bug
     clip = _copy_asset(finding.clip, directory, index, "clip")
     test = _copy_asset(finding.test, directory, index, "test")
-    suffix = finding.clip.suffix.lower()
-    if suffix in {".mp4", ".webm", ".ogv", ".ogg", ".m4v"}:
-        player = f'<video src="{clip}" controls muted playsinline preload="metadata"></video>'
-    elif suffix in {".gif", ".png", ".apng", ".webp", ".jpg", ".jpeg", ".avif"}:
-        player = f'<img src="{clip}" alt="Replay of {escape(bug.summary)}">'
-    else:
-        player = ""
+    trace = finding.steps
+    if trace is None:
+        prefix = observed[:len(bug.actions)]
+        trace = prefix if tuple(step.action for step in prefix) == bug.actions else ()
     kind = escape(bug.kind.replace("_", " ").replace("-", " ").capitalize())
-    steps = "".join(f"<li>{_action(action)}</li>" for action in bug.actions)
+    groups = action_groups(bug.actions)
+    steps = "".join(f"<li>{_describe_group(bug.actions, group, trace, text)}</li>" for group in groups)
     steps = f"<ol>{steps}</ol>" if steps else "<p>No replay steps recorded.</p>"
+    counts = ""
+    if finding.original_steps is not None:
+        original, remaining = finding.original_steps, len(groups)
+        counts = (f'<p class="count">{original} {"step" if original == 1 else "steps"} before shortening. '
+                  f'{remaining} {"step" if remaining == 1 else "steps"} after.</p>')
+    if finding.capped:
+        counts += '<p class="count">The replay limit stopped further shortening.</p>'
+    screen = bug.screen if bug.screen in names else finding.observed_screen or bug.screen
     return f"""
-<article class="finding" data-kind="{escape(bug.kind)}" aria-labelledby="finding-{index}">
+<article class="finding" data-kind="{escape(bug.kind)}" data-screen="{escape(bug.screen)}" aria-labelledby="finding-{index}">
   <header class="finding-head">
     <span class="kind">{kind}</span>
     <h3 id="finding-{index}">{escape(bug.summary)}</h3>
-    <p>Screen {_screen_link(bug.screen, screen_ids)}</p>
+    <p>{_screen_link(screen, screen_ids, names, trace[-1].before if trace else None, text)}</p>
   </header>
   <div class="finding-body">
-    <figure>{player}<figcaption><a href="{clip}">Open replay clip</a></figcaption></figure>
-    <div class="replay">
-      <h4>Replay steps</h4>{steps}
+    {_snapshots(finding, trace, directory, index)}
+    <div class="replay"><h4>Replay steps</h4>{steps}{counts}</div>
+    <details><summary>Details</summary>
       <h4>QNX evidence</h4>{_evidence(bug.facts)}
-      <a class="test-link" href="{test}">Open generated test</a>
-    </div>
+      <a href="{clip}">Open observation clip</a>
+    </details>
+    <a class="test-link" href="{test}">Open generated test</a>
   </div>
 </article>"""
 
@@ -113,7 +161,8 @@ def _action(action: Action) -> str:
     if action.kind == InputKind.KEY:
         description = f"Key {action.value}"
     else:
-        description = f"{action.kind.name.capitalize()} at ({action.x}, {action.y})"
+        verb = "Press" if action.kind == InputKind.DOWN else action.kind.name.capitalize()
+        description = f"{verb} at ({action.x}, {action.y})"
         if action.value:
             description += f", value {action.value}"
     if action.contact:
@@ -121,6 +170,18 @@ def _action(action: Action) -> str:
     if action.flags:
         description += f", flags {action.flags}"
     return description
+
+
+def _describe_group(actions: Sequence[Action], group: tuple[int, ...],
+                    steps: Sequence[Step], text: ScreenText) -> str:
+    start, end = group[0], group[-1]
+    action = actions[start]
+    if actions[end].kind != InputKind.UP:
+        return _action(action)
+    label = text.tapped(steps[start].before, action) if start < len(steps) else ""
+    if (action.x, action.y) != (actions[end].x, actions[end].y):
+        return f"Drag from ({action.x}, {action.y}) to ({actions[end].x}, {actions[end].y})"
+    return f"Tap {escape(label)}" if label else f"Tap at ({action.x}, {action.y})"
 
 
 def _evidence(facts: Facts) -> str:
@@ -151,27 +212,31 @@ def _evidence(facts: Facts) -> str:
     return '<ul class="facts">' + "".join(f"<li>{line}</li>" for line in lines) + "</ul>"
 
 
-def _screen_link(key: str, screen_ids: dict[str, str]) -> str:
-    label = escape(key)
+def _screen_link(key: str, screen_ids: dict[str, str], names: dict[str, str],
+                 view: View | None = None, text: ScreenText | None = None) -> str:
+    label = escape(names.get(key) or (text.title(view) if text and view else "") or "Screen")
     return f'<a href="#{screen_ids[key]}">{label}</a>' if key in screen_ids else label
 
 
-def _screen_map(screens: ScreenMap, screen_ids: dict[str, str]) -> str:
+def _screen_map(screens: ScreenMap, screen_ids: dict[str, str], names: dict[str, str], text: ScreenText) -> str:
     if not screens.views and not screens.steps:
         return '<p class="empty">No screens observed.</p>'
     nodes = []
     for key, view in screens.views.items():
-        labels = ", ".join(escape(widget.label) for widget in view.widgets if widget.label)
+        labels = ", ".join(escape(label) for widget in view.widgets if (label := text.label(view, widget)))
         nodes.append(
-            f'<li id="{screen_ids[key]}"><strong>{escape(key)}</strong>'
+            f'<li id="{screen_ids[key]}" data-screen="{escape(key)}"><strong>{escape(names[key])}</strong>'
             f'<span>{labels or "No control labels recorded."}</span></li>'
         )
-    transitions = [
-        f"<li>{_screen_link(step.before.key, screen_ids)} "
-        f'<span aria-label="to">→</span> {_screen_link(step.after.key, screen_ids)}'
-        f'<span class="transition-action">{_action(step.action)}</span></li>'
-        for step in screens.steps
-    ]
+    actions = tuple(step.action for step in screens.steps)
+    transitions = []
+    for group in action_groups(actions):
+        before, after = screens.steps[group[0]].before, screens.steps[group[-1]].after
+        transitions.append(
+            f"<li>{_screen_link(before.key, screen_ids, names)} "
+            f'<span aria-label="to">→</span> {_screen_link(after.key, screen_ids, names)}'
+            f'<span class="transition-action">{_describe_group(actions, group, screens.steps, text)}</span></li>'
+        )
     observed = (
         '<ol class="transitions">' + "".join(transitions) + "</ol>"
         if transitions else "<p>No transitions observed.</p>"

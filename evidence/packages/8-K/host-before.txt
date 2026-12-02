@@ -1,0 +1,33 @@
+FFF.                                                                     [100%]
+=================================== FAILURES ===================================
+_____________ test_report_reads_new_screen_titles_and_tapped_words _____________
+tests/host/test_report.py:178: in test_report_reads_new_screen_titles_and_tapped_words
+    assert all(name in content for name in ("Depot overview", "Cargo desk", "Screen 3"))
+E   assert False
+E    +  where False = all(<generator object test_report_reads_new_screen_titles_and_tapped_words.<locals>.<genexpr> at 0x75ebe7e38ba0>)
+_________ test_shrink_keeps_a_whole_tap_and_drops_an_unmatched_release _________
+tests/host/test_replay.py:74: in test_shrink_keeps_a_whole_tap_and_drops_an_unmatched_release
+    assert shrink(bug, replay).actions == (down, up)
+E   assert (Action(kind=...=0, flags=0),) == (Action(kind=...e=0, flags=0))
+E
+E     At index 0 diff: Action(kind=<InputKind.UP: 3>, x=165, y=72, contact=2, value=0, flags=0) != Action(kind=<InputKind.DOWN: 1>, x=165, y=72, contact=2, value=0, flags=0)
+E     Right contains one more item: Action(kind=<InputKind.UP: 3>, x=165, y=72, contact=2, value=0, flags=0)
+E     Use -v to get more diff
+____________ test_shrink_preserves_the_order_of_interleaved_inputs _____________
+tests/host/test_replay.py:90: in test_shrink_preserves_the_order_of_interleaved_inputs
+    assert shrink(bug, replay).actions == needed
+           ^^^^^^^^^^^^^^^^^^^
+agent/shrink.py:70: in shrink
+    match = _confirm(bug, actions, replay)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+agent/shrink.py:46: in _confirm
+    match = next((seen for seen in replay(actions) if (seen.kind, seen.screen) == expected),
+                                   ^^^^^^^^^^^^^^^
+tests/host/test_replay.py:86: in replay
+    assert (left[0] in actions) == (left[1] in actions)
+E   assert (Action(kind=<InputKind.DOWN: 1>, x=155, y=76, contact=1, value=0, flags=0) in (Action(kind=<InputKind.DOWN: 1>, x=155, y=76, contact=1, value=0, flags=0),)) == (Action(kind=<InputKind.UP: 3>, x=155, y=76, contact=1, value=0, flags=0) in (Action(kind=<InputKind.DOWN: 1>, x=155, y=76, contact=1, value=0, flags=0),))
+=========================== short test summary info ============================
+FAILED tests/host/test_report.py::test_report_reads_new_screen_titles_and_tapped_words
+FAILED tests/host/test_replay.py::test_shrink_keeps_a_whole_tap_and_drops_an_unmatched_release
+FAILED tests/host/test_replay.py::test_shrink_preserves_the_order_of_interleaved_inputs
+3 failed, 1 passed in 4.53s

@@ -5,12 +5,12 @@ from pathlib import Path
 from shutil import move
 from urllib.parse import unquote, urlsplit
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 from agent.map import ScreenMap, Step
 from agent.oracles import Bug
 from agent.perception import View, Widget
-from agent.probe_client import Action, Frame, InputKind
+from agent.probe_client import Action, Frame, InputKind, Tile
 from agent.report import Finding, write_report
 
 FIXTURES = Path(__file__).parent / "fixtures" / "report"
@@ -99,21 +99,25 @@ def test_report_cards_replay_facts_and_map(tmp_path):
     for finding in findings:
         assert finding.bug.summary in content
     for value in (
-        "Down at (88, 75)", "Up at (88, 75)", "Key 13", "flags 1",
+        "Tap at (88, 75)", "Key 13", "flags 1",
         "mediasvc", "pid 73", "REPLY", "8192 bytes", "Signal 11 & dump saved",
         "Defrost <img src=bad>", "Defrost request <script>alert(1)</script>",
-        "Screen map", "climate", "settings", "Reset & close", "Up at (214, 74)",
+        "Screen map", "Screen 1", "Screen 2", "Reset & close",
     ):
         assert value in content
-    assert content.index("Down at (88, 75)") < content.index("Up at (88, 75)")
+    assert "Up at (214, 74)" not in content
     assert not page.attrs("script")
 
     images = [local_target(report, attrs["src"]) for attrs in page.attrs("img")]
-    assert len(images) == len(findings)
-    for image, finding in zip(images, findings, strict=True):
-        assert image.read_bytes() == finding.clip.read_bytes()
-        with Image.open(image) as clip:
-            assert clip.is_animated and clip.n_frames >= 2
+    assert len(images) == 2 * len(findings)
+    for index, finding in enumerate(findings):
+        before, after = images[2 * index:2 * index + 2]
+        with Image.open(finding.clip) as clip:
+            with Image.open(before) as image:
+                assert image.tobytes() == clip.convert("RGBA").tobytes()
+            clip.seek(clip.n_frames - 1)
+            with Image.open(after) as image:
+                assert image.tobytes() == clip.convert("RGBA").tobytes()
 
     anchors = {attrs["id"] for _, attrs in page.tags if "id" in attrs}
     test_links = []
@@ -138,3 +142,66 @@ def test_report_empty(tmp_path):
     assert "No screens observed" in content
     assert not page.attrs("article")
     assert not page.attrs("img")
+
+
+def test_report_reads_new_screen_titles_and_tapped_words(tmp_path):
+    def font(size):
+        try:
+            return ImageFont.truetype("DejaVuSans.ttf", size)
+        except OSError:
+            return ImageFont.truetype("arial.ttf", size)
+
+    def draw_view(key, title, button, x):
+        width, height = 680, 380
+        image = Image.new("RGBA", (width, height), "#172630")
+        draw = ImageDraw.Draw(image)
+        draw.text((24, 10), "Toolbar", fill="white", font=font(17))
+        if title:
+            draw.text((30, 57), title, fill="white", font=font(40))
+        draw.text((60, 282), "Very large footer", fill="white", font=font(58))
+        draw.rectangle((x, 172, x + 186, 226), fill="#315568")
+        draw.text((x + 16, 182), button, fill="white", font=font(24))
+        frame = Frame(1, width, height, (Tile(0, 0, width, height, image.tobytes()),))
+        return View(key, frame, (Widget("", x, 172, 187, 55),))
+
+    first = draw_view("1a" * 16, "Depot overview", "Load cargo", 290)
+    second = draw_view("2b" * 16, "Cargo desk", "Send crate", 96)
+    blank_pixels = Image.new("RGBA", (680, 380), "#172630").tobytes()
+    blank = View("3c" * 16, Frame(3, 680, 380, (Tile(0, 0, 680, 380, blank_pixels),)), ())
+    _, fixtures = report_inputs()
+    facts = fixtures[0].bug.facts
+    stray = Action(InputKind.UP, 11, 13)
+    actions = (stray, Action(InputKind.DOWN, 411, 213), Action(InputKind.UP, 411, 213),
+               Action(InputKind.DOWN, 12, 151), Action(InputKind.UP, 12, 151),
+               Action(InputKind.DOWN, 203, 213), Action(InputKind.UP, 203, 213))
+    views = (first, first, first, second, second, second, second, blank)
+    steps = [Step(before, action, after, facts, 0)
+             for before, action, after in zip(views[:-1], actions, views[1:], strict=True)]
+    screens = ScreenMap()
+    for step in steps:
+        screens.record(step)
+    fixture = fixtures[0]
+    bug = Bug("freeze", second.key, "The depot stopped responding.", actions, facts)
+    finding = Finding(bug, fixture.clip, fixture.test, original_steps=8, capped=True)
+    report = write_report(screens, [finding], tmp_path / "report")
+    page = Page(report.read_text(encoding="utf-8"))
+    content = " ".join(page.content)
+
+    assert all(name in content for name in ("Depot overview", "Cargo desk", "Screen 3"))
+    assert "Very large footer" not in content
+    assert all(view.key not in content for view in views)
+    assert [attrs["data-screen"] for attrs in page.attrs("li") if "data-screen" in attrs] == [
+        first.key, second.key, blank.key,
+    ]
+    expected = (bug.summary, "Before", "After", "Tap Load cargo", "Tap at (12, 151)",
+                "Tap Send crate", "Details", "QNX evidence", "Open generated test")
+    offsets = [content.index(item) for item in expected]
+    assert offsets == sorted(offsets)
+    assert 'Tap at (11, 13)' not in content
+    assert "Down at" not in content and "Up at" not in content
+    assert page.attrs("details") == [{}]
+    assert "8 steps before shortening. 3 steps after." in content
+    assert "The replay limit stopped further shortening." in content
+    for attrs, view in zip(page.attrs("img"), (second, blank), strict=True):
+        with Image.open(local_target(report, attrs["src"])) as screenshot:
+            assert screenshot.tobytes() == view.frame.tiles[0].pixels

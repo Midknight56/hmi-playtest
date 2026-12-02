@@ -60,6 +60,36 @@ def test_shrink_can_drop_every_input():
     assert result.actions == ()
 
 
+def test_shrink_keeps_a_whole_tap_and_drops_an_unmatched_release():
+    stray = Action(InputKind.UP, 35, 50)
+    down = Action(InputKind.DOWN, 165, 72, contact=2)
+    up = Action(InputKind.UP, 165, 72, contact=2)
+    bug = replace(CANDIDATE, actions=(stray, A, down, up))
+    attempts = []
+
+    def replay(actions):
+        attempts.append(tuple(actions))
+        return (bug,) if up in actions else ()
+
+    assert shrink(bug, replay).actions == (down, up)
+    assert all(stray not in path and (down in path) == (up in path) for path in attempts)
+    assert attempts.count((down, up)) == 3
+
+
+def test_shrink_preserves_the_order_of_interleaved_inputs():
+    left = (Action(InputKind.DOWN, 155, 76, contact=1), Action(InputKind.UP, 155, 76, contact=1))
+    right = (Action(InputKind.DOWN, 240, 84, contact=2), Action(InputKind.UP, 240, 84, contact=2))
+    needed = (left[0], right[0], A, right[1], left[1])
+    bug = replace(CANDIDATE, actions=(*needed, B))
+
+    def replay(actions):
+        assert (left[0] in actions) == (left[1] in actions)
+        assert (right[0] in actions) == (right[1] in actions)
+        return (bug,) if tuple(actions) in (needed, bug.actions) else ()
+
+    assert shrink(bug, replay).actions == needed
+
+
 def test_generated_check_accepts_only_absence_of_the_same_bug(tmp_path):
     action = Action(InputKind.MOVE, 10, 20, contact=3, value=4, flags=5)
     bug = replace(CANDIDATE, screen="a screen with 'quotes'\nand a line", actions=(action, D))

@@ -30,6 +30,7 @@ fi
 gate_begin "HMI Playtest Agent"
 python=${PYTHON:-python3}
 if [[ -z ${PYTHON:-} && -x build/venv/bin/python ]]; then python=build/venv/bin/python; fi
+export PYTHON=$python
 if [[ $python == build/venv/bin/python ]] && ! "$python" -c 'import rapidocr_onnxruntime' 2>/dev/null; then
     "$python" -m pip install -q ".[test]" || { echo 'Gate stopped: Python requirements did not install' >&2; exit 2; }
 fi
@@ -52,7 +53,7 @@ planned_case T5 "Clean cockpit tour"
 planned_case T6 "Every cockpit screen reached"
 planned_case T7 "Each planted bug on and off"
 planned_case T8 "Generated tests reproduce and clear"
-planned_case T9 "Deep bugs in fewer actions"
+planned_case T9 "Model adviser finds deep bugs in fewer actions (not claimed)"
 planned_case T10 "One command: clean app empty, planted freeze found"
 # Retain the shared result rows without reporting guest or boot times.
 mkdir -p evidence

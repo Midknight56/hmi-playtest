@@ -1,8 +1,37 @@
 #!/bin/bash
-# The entry's gate. Every planned test is listed; a test not built yet shows RED.
+# SPDX-License-Identifier: Apache-2.0
 cd "$(dirname "$0")/.." || exit 1
 source scripts/lib/gate-lib.sh
-gate_begin "__ENTRY__"
-# gate_case T1 "host unit tests" make -C tests/host test
-gate_todo T1 "host unit tests"
-gate_end
+gate_begin "HMI Playtest Agent"
+gate_case T1 "Host protocol and client" make -s -C tests/host test
+python=${PYTHON:-python3}
+if [[ -z ${PYTHON:-} && -x build/venv/bin/python ]]; then python=build/venv/bin/python; fi
+gate_case F5 "One frame and one tap" env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. \
+    "$python" tests/target/test_skeleton.py "${1:-playtest-$$}" --out build/skeleton
+planned_case() {
+    local runner="tests/target/$1.sh"
+    if [[ -f $runner ]]; then
+        gate_case "$1" "$2" bash "$runner" "${machine}"
+    else
+        gate_todo "$1" "$2"
+    fi
+}
+machine=${1:-playtest-$$}
+planned_case T2 "Reference pixels and changed tiles"
+planned_case T3 "1000 taps within one pixel"
+planned_case T4 "Planted freeze and crash"
+planned_case T5 "Clean cockpit tour"
+planned_case T6 "Every cockpit screen reached"
+planned_case T7 "Each planted bug on and off"
+planned_case T8 "Generated tests reproduce and clear"
+planned_case T9 "Deep bugs in fewer actions"
+# Retain the shared result rows without reporting guest or boot times.
+mkdir -p evidence
+{
+    echo '| Test | Checks | Result | Receipt |'
+    echo '| --- | --- | --- | --- |'
+    printf '%s\n' "${GATE_ROWS[@]}" | sed -E 's/\|[^|]*\|$/|/;s/\| PASS \|/| GREEN |/'
+    echo
+    echo "Red: $GATE_RED of ${#GATE_ROWS[@]}."
+} | tee "evidence/gate-$(date +%Y%m%d-%H%M%S).md"
+(( GATE_RED == 0 ))

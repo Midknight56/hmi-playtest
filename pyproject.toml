@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hmi-playtest"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Host client for the HMI playtest probe"
+
+[project.optional-dependencies]
+test = ["pytest", "Pillow"]
+
+[tool.setuptools.packages.find]
+include = ["agent*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/host"]
+pythonpath = ["."]

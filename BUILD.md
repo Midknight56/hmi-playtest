@@ -1,16 +1,49 @@
 # Build and run
 
-| Item | Value |
-| --- | --- |
-| QNX version | QNX Software Development Platform 8.0 (free QNX Everywhere licence) |
-| Target | QEMU, x86_64, the QNX 8.0 quick start image __QSTI_VERSION__ __ALSO__ |
-| Toolchain | qcc (`ntox86_64`), from the SDP |
-| Host | Ubuntu 22.04 or 24.04 (WSL2 works) |
+Use Ubuntu in WSL, Python 3.12, GNU make, gcc and the QNX SDP 8.0 kit. The guest is the QNX 8.0 x86_64 quick start image. The judge needs a licensed local image and kit. Target binaries build in the Linux user's cache. The checkout contains only their sources.
 
-## Steps
+## Prepare and build in WSL
 
-1. Install SDP 8.0 and the quick start image for QEMU with the QNX Software Center.
-2. `source ~/qnx800/qnxsdp-env.sh`
-3. `./scripts/build.sh`
-4. `./scripts/run-qemu.sh <path to the quick start image's output folder>`
-5. `./scripts/gate.sh`
+```bash
+python3 -m venv --system-site-packages build/venv
+build/venv/bin/python -m pip install pytest Pillow
+source ~/qnx800/qnxsdp-env.sh
+scripts/build.sh
+make -C tests/host test
+```
+
+The host package itself uses the Python standard library. The tests use pytest and the target image check uses Pillow. To check the client on Windows after the C fixture is built, run `py -3.12 -m pytest -q tests/host` from the checkout.
+
+## Named machine
+
+Use a new name. The gate starts and stops its own machine. It writes a table to `evidence/` and the display capture to `build/skeleton/frame.png`. The full gate returns 1 until all planned rows pass.
+
+```bash
+scripts/gate.sh playtest-check
+```
+
+For an interactive client run, the helper prints only the host port on standard output.
+
+```bash
+port=$(scripts/target-up.sh playtest-manual) || exit 1
+trap 'qvm down playtest-manual' EXIT
+python3 - "$port" <<'PY'
+import sys
+from agent.probe_client import ProbeClient
+with ProbeClient("127.0.0.1", int(sys.argv[1])) as probe:
+    probe.hello()
+    frame = probe.get_frame()
+    print(frame.width, frame.height)
+PY
+```
+
+## Stock judge image
+
+`scripts/run-qemu.sh /path/to/quickstart/output` opens the raw disk in snapshot mode. It runs with no window and forwards localhost ports 2222 and 8000. In another WSL shell, after building, use the image's SSH login. The following commands upload both programs and start the display and probe. The probe runs in the foreground of the SSH session. Close the emulator after the check.
+
+```bash
+scp -P 2222 "$(make -s print-out)/playprobe" "$(make -s print-out)/tapwin" qnxuser@127.0.0.1:/tmp/
+ssh -t -p 2222 qnxuser@127.0.0.1 'sudo sh -c "screen -u 36:36 -c /usr/share/screen/graphics-virtual-display.conf && waitfor /dev/screen 10 && /tmp/playprobe"'
+```
+
+The full automated skeleton uses the shared `qvm` runner. A second build target is available with `make aarch64`. The tested guest architecture is x86_64.

@@ -1,0 +1,33 @@
+make: Entering directory '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-foundation/tests/host'
+mkdir -p ../../build/host
+gcc -std=c11 -Wall -Wextra -Werror -pedantic -I../../probe/core test_proto.c ../../probe/core/proto.c -o ../../build/host/test_proto
+test_proto.c:2:10: fatal error: proto.h: No such file or directory
+    2 | #include "proto.h"
+      |          ^~~~~~~~~
+compilation terminated.
+cc1: fatal error: ../../probe/core/proto.c: No such file or directory
+compilation terminated.
+make: *** [Makefile:12: core] Error 1
+make: Leaving directory '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-foundation/tests/host'
+C exit: 2
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-foundation/tests/target/test_skeleton.py", line 10, in <module>
+    from agent.probe_client import Action, InputKind, ProbeClient
+ModuleNotFoundError: No module named 'agent'
+Target test exit: 1
+
+==================================== ERRORS ====================================
+__________________ ERROR collecting tests/host/test_client.py __________________
+ImportError while importing test module '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-foundation/tests/host/test_client.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/host/test_client.py:7: in <module>
+    from agent.probe_client import Frame, ProtocolError, unpack_header
+E   ModuleNotFoundError: No module named 'agent'
+=========================== short test summary info ============================
+ERROR tests/host/test_client.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error

@@ -2,10 +2,14 @@
 """Rules that evaluate observed application behavior."""
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from functools import lru_cache
 
 from agent.map import Step
 from agent.perception import View
-from agent.probe_client import Action, Facts, InputKind
+from agent.perception.text import read_lines
+from agent.probe_client import Action, Facts, InputKind, Process
+
+from .visual import findings, widget_at, widget_label
 
 MIB = 1024 * 1024
 WAITING_STATES = {"STATE_SEND", "STATE_REPLY"}
@@ -49,11 +53,7 @@ def blocked_peer(facts: Facts, pid: int, ui_tid: int) -> int | None:
 
 
 class BugOracle(Oracle):
-    """Evaluate public observations for one app process during an exploration.
-
-    Apps can supply a stable screen name and tell the rules which taps should
-    visibly respond. The default has no app specific control expectations.
-    """
+    """Evaluate public observations for one app process during an exploration."""
 
     def __init__(self, pid: int, *, response_limit_ms: int = 1000, ui_tid: int = 1):
         if response_limit_ms < 0:
@@ -64,22 +64,17 @@ class BugOracle(Oracle):
         self._last_step = None
         self._last_count = 0
         self._reported: set[tuple[str, str]] = set()
+        self._inspected: set[str] = set()
+        self._read_lines = lru_cache(maxsize=32)(read_lines)
 
-    def screen_name(self, view: View) -> str:
-        return view.key
-
-    def action_label(self, view: View, action: Action) -> str:
-        return "The tap"
-
-    def expects_change(self, view: View, action: Action) -> bool:
-        return False
-
-    def visual_findings(self, view: View) -> tuple[tuple[str, str], ...]:
-        return ()
+    def _action_label(self, view: View, action: Action) -> str:
+        widget = widget_at(view, action)
+        label = widget_label(widget, self._read_lines(view)) if widget else ""
+        return label or "The tap"
 
     def _memory(self, step: Step) -> int | None:
-        return next((proc["memory_bytes"] for proc in step.facts["processes"]
-                     if proc["pid"] == self.pid), None)
+        proc = self._process(step.facts)
+        return proc["memory_bytes"] if proc is not None else None
 
     def _memory_growth(self, history: tuple[Step, ...]) -> int | None:
         down, up = history[-2:]
@@ -88,7 +83,7 @@ class BugOracle(Oracle):
             return None
 
         point = _point(up.action)
-        label = self.action_label(down.before, up.action)
+        label = self._action_label(down.before, up.action)
         floor = before
         for end in range(len(history) - 3, 0, -1):
             previous = history[end]
@@ -97,7 +92,7 @@ class BugOracle(Oracle):
                 return None
             if _point(previous.action) == point and _tap_ends_at(history, end):
                 prior_down = history[end - 1]
-                if self.action_label(prior_down.before, previous.action) == label:
+                if self._action_label(prior_down.before, previous.action) == label:
                     prior_bytes = self._memory(prior_down)
                     if prior_bytes is not None and mapped - prior_bytes >= 4 * MIB and mapped <= floor:
                         return (after - before) + (mapped - prior_bytes)
@@ -105,42 +100,90 @@ class BugOracle(Oracle):
             floor = min(floor, mapped)
         return None
 
+    @staticmethod
+    def _new_frame(down: Step, up: Step) -> bool:
+        # A repaint that only removes the pressed style is not a response to the tap.
+        return (up.after.frame.frame_id != up.before.frame.frame_id
+                and (up.after.key != down.before.key or down.after.key == down.before.key))
+
+    def _app_state(self, facts: Facts):
+        # Thread scheduling can change between samples without any app response.
+        return (
+            self._process(facts),
+            {(thread["tid"], thread["blocked_on_pid"]) for thread in facts["threads"]
+             if thread["pid"] == self.pid},
+        )
+
+    def _process(self, facts: Facts) -> Process | None:
+        return next((proc for proc in facts["processes"] if proc["pid"] == self.pid), None)
+
+    def _reacted(self, history: tuple[Step, ...], end: int) -> bool:
+        down, up = history[end - 1:end + 1]
+        before = history[end - 2].facts if end >= 2 else down.facts
+        return (up.after.key != down.before.key or self._new_frame(down, up)
+                or self._app_state(before) != self._app_state(down.facts)
+                or self._app_state(down.facts) != self._app_state(up.facts)
+                or any(entry["pid"] == self.pid for step in (down, up)
+                       for entry in step.facts["logs"] + step.facts["crashes"]))
+
+    def _dead_button(self, history: tuple[Step, ...], origin: View) -> str | None:
+        live = set()
+        quiet = {}
+        for end, up in enumerate(history):
+            if not _tap_ends_at(history, end) or history[end - 1].before.key != origin.key:
+                continue
+            widget = widget_at(origin, up.action)
+            if widget is None or blocked_peer(up.facts, self.pid, self.ui_tid):
+                continue
+            if self._reacted(history, end):
+                live.add(widget)
+            else:
+                quiet[widget] = up.action
+        if live:
+            return next((self._action_label(origin, action) for widget, action in quiet.items()
+                         if widget not in live), None)
+        return None
+
     def _findings(self, history: tuple[Step, ...]):
         step = history[-1]
+        for view in (step.before, step.after):
+            if view.key not in self._inspected:
+                self._inspected.add(view.key)
+                for kind, summary in findings(view, self._read_lines(view)):
+                    yield kind, view, summary
+
         crash = next((crash for crash in step.facts["crashes"] if crash["pid"] == self.pid), None)
         if crash is not None:
-            trigger = next((entry for entry in reversed(history)
-                            if entry.action.kind != InputKind.POINTER), step)
-            yield "crash", trigger.before, f"The app crashed. {crash['notice']}"
+            trigger = next((index for index in range(len(history) - 1, -1, -1)
+                            if history[index].action.kind != InputKind.POINTER), len(history) - 1)
+            if _tap_ends_at(history, trigger):
+                trigger -= 1
+            origin = history[trigger].before
+            yield "crash", origin, f"The app crashed. {crash['notice']}"
             return
 
         if _tap_ends_at(history, len(history) - 1):
-            origin = history[-2].before
-            changed = step.after.key != origin.key
+            down = history[-2]
+            origin = down.before
             still = step.after.frame.frame_id == step.before.frame.frame_id
             peer = blocked_peer(step.facts, self.pid, self.ui_tid)
             if still and peer:
                 name = next((proc["name"] for proc in step.facts["processes"]
                              if proc["pid"] == peer and proc["name"]), f"process {peer}")
-                label = self.action_label(origin, step.action)
+                label = self._action_label(origin, step.action)
                 yield ("freeze", origin, f"{label} froze the screen for {step.elapsed_ms / 1000:g} s. "
                        f"The UI thread was blocked on {name}.")
-            elif changed and not still and step.elapsed_ms > self.response_limit_ms:
-                label = self.action_label(origin, step.action)
+            elif self._new_frame(down, step) and step.elapsed_ms > self.response_limit_ms:
+                label = self._action_label(origin, step.action)
                 yield ("slow_response", origin, f"{label} took {step.elapsed_ms} ms to show a new frame. "
                        f"The limit is {self.response_limit_ms} ms.")
-            elif not changed and not peer and self.expects_change(origin, step.action):
-                label = self.action_label(origin, step.action)
-                yield "dead_button", origin, f"{label} left the screen unchanged."
+            if not peer and (label := self._dead_button(history, origin)) is not None:
+                yield "dead_button", origin, f"{label} changed neither the frame nor the app facts."
 
             growth = self._memory_growth(history)
             if growth is not None:
-                label = self.action_label(origin, step.action)
+                label = self._action_label(origin, step.action)
                 yield "memory_growth", origin, f"{label} added {growth / MIB:.1f} MiB across two taps."
-
-        if len(history) == 1 or step.after.key != step.before.key:
-            for kind, summary in self.visual_findings(step.after):
-                yield kind, step.after, summary
 
     def check(self, history: tuple[Step, ...]) -> tuple[Bug, ...]:
         if not history:
@@ -148,10 +191,11 @@ class BugOracle(Oracle):
         if (len(history) < self._last_count or
                 (self._last_count and history[self._last_count - 1] is not self._last_step)):
             self._reported.clear()
+            self._inspected.clear()
         self._last_step, self._last_count = history[-1], len(history)
         bugs = []
         for kind, view, summary in self._findings(history):
-            screen = self.screen_name(view)
+            screen = view.key
             if (kind, screen) not in self._reported:
                 actions = tuple(step.action for step in history)
                 bugs.append(Bug(kind, screen, summary, actions, history[-1].facts))

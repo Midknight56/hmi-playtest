@@ -1,0 +1,5 @@
+screen up
+PASS 1000 tap pairs, max error 0 px
+PASS touch move, three pointer clicks and key press and release
+PASS local status, malformed request and capture
+PASS local wait without change

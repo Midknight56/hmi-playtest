@@ -1,0 +1,5 @@
+screen up
+PASS 1000 tap pairs, max error 0 px
+FAIL: input request returned 2 (Not supported)
+open /dev/playprobe: No such file or directory
+FAIL: open local device

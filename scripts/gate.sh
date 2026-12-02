@@ -35,7 +35,7 @@ if [[ $python == build/venv/bin/python ]] && ! "$python" -c 'import rapidocr_onn
 fi
 gate_case F5 "One frame and one tap" env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. \
     "$python" tests/target/test_skeleton.py "${1:-playtest-$$}" --out build/skeleton
-gate_case T1 "Host protocol and client" env PYTHONPATH="$PWD" make -s -C tests/host test PYTHON="$(realpath "$(command -v "$python")")"
+gate_case T1 "Host protocol and client" make -s -C tests/host test
 planned_case() {
     local runner="tests/target/$1.sh"
     if [[ -f $runner ]]; then

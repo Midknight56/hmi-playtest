@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools/qvm}
 set -euo pipefail
 name=${1:?usage: reset.sh <machine name> [--truth] [--bugs list]}
 shift
@@ -18,4 +19,4 @@ while (($#)); do
         *) echo "Unknown reset option: $1" >&2; exit 2 ;;
     esac
 done
-qvm ssh "$name" 'cd /tmp/cockpit && sh ./launch.sh' "${args[@]}"
+"$QVM" ssh "$name" 'cd /tmp/cockpit && sh ./launch.sh' "${args[@]}"

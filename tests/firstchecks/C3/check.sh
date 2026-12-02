@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/tools/qvm}
 set -eo pipefail
 
 source_dir=$(cd "$(dirname "$0")" && pwd)
@@ -13,10 +14,10 @@ for program in server client probe; do
 done
 
 guest_dir="/tmp/c3.${build_dir##*.}"
-qvm ssh "$machine" "mkdir $guest_dir && chmod 755 $guest_dir"
-qvm put "$machine" "$build_dir/server" "$build_dir/client" "$build_dir/probe" \
+"$QVM" ssh "$machine" "mkdir $guest_dir && chmod 755 $guest_dir"
+"$QVM" put "$machine" "$build_dir/server" "$build_dir/client" "$build_dir/probe" \
     "$source_dir/check-guest.sh" "$guest_dir"
-qvm sudo "$machine" "cd $guest_dir && sh check-guest.sh" | tee "$build_dir/output"
+"$QVM" sudo "$machine" "cd $guest_dir && sh check-guest.sh" | tee "$build_dir/output"
 
 read -r server client < <(sed -n 's/^server=\([0-9]*\) client=\([0-9]*\)$/\1 \2/p' "$build_dir/output")
 root_probe=$(sed -n '/^Root probe$/,/^Root pidin$/p' "$build_dir/output")

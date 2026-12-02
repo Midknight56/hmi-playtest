@@ -2,17 +2,28 @@
 
 Use Ubuntu in WSL, Python 3.12, GNU make, gcc and the QNX SDP 8.0 kit. The guest is the QNX 8.0 x86_64 quick start image. The judge needs a licensed local image and kit. Target binaries build in the Linux user's cache. The checkout contains only their sources.
 
+## Test machines
+
+The scripts start and stop QNX test machines with `tools/qvm`, which is part of this repo. It needs no root and
+no systemd. Install its packages and point it at the quick start image's output folder (the folder that holds
+`ifs.bin` and `disk-qemu`):
+
+```bash
+sudo apt install qemu-system-x86 qemu-utils sshpass python3-pil
+export QVM_IMG=/path/to/quickstart/output
+```
+
 ## Prepare and build in WSL
 
 ```bash
 python3 -m venv --system-site-packages build/venv
-build/venv/bin/python -m pip install pytest Pillow
+build/venv/bin/python -m pip install ".[test]"
 source ~/qnx800/qnxsdp-env.sh
 scripts/build.sh
 make -C tests/host test
 ```
 
-The host package itself uses the Python standard library. The tests use pytest and the target image check uses Pillow. To check the client on Windows after the C fixture is built, run `py -3.12 -m pytest -q tests/host` from the checkout.
+The host package reads screen text with RapidOCR (ONNX Runtime). The tests use pytest and the target image check uses Pillow. To check the client on Windows after the C fixture is built, run `py -3.12 -m pytest -q tests/host` from the checkout.
 
 ## Named machine
 
@@ -26,7 +37,7 @@ For an interactive client run, the helper prints only the host port on standard 
 
 ```bash
 port=$(scripts/target-up.sh playtest-manual) || exit 1
-trap 'qvm down playtest-manual' EXIT
+trap 'tools/qvm down playtest-manual' EXIT
 python3 - "$port" <<'PY'
 import sys
 from agent.probe_client import ProbeClient
@@ -49,4 +60,4 @@ ssh -t -p 2222 qnxuser@127.0.0.1 'sudo sh -c "screen -u 36:36 -c /usr/share/scre
 
 On the stock image, port 8000 belongs to `qconn`. Release it in the disposable guest before starting the probe. The named machine helper does this automatically. SSH uses its own port.
 
-The full automated skeleton uses the shared `qvm` runner. A second build target is available with `make aarch64`. The tested guest architecture is x86_64.
+The full automated skeleton uses `tools/qvm`. A second build target is available with `make aarch64`. The tested guest architecture is x86_64.

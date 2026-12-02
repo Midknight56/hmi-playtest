@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tools/qvm}
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 name=${1:?usage: T6.sh <fresh machine name>}
@@ -14,7 +15,7 @@ for ((attempt=1; ; ++attempt)); do
     fi
     sleep 15
 done
-trap 'qvm down "$name" >/dev/null' EXIT
+trap '"$QVM" down "$name" >/dev/null' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 port=${startup##*$'\n'}

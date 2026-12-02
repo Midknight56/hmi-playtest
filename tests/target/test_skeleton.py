@@ -9,11 +9,13 @@ from pathlib import Path
 from PIL import Image
 
 from agent.probe_client import Action, InputKind, ProbeClient
+from pathlib import Path as _Path
+QVM = str(_Path(__file__).resolve().parents[2] / "tools" / "qvm")
 
 
 def check(name, port, out):
     def guest(command):
-        return subprocess.check_output(["qvm", "ssh", name, command], text=True)
+        return subprocess.check_output([QVM, "ssh", name, command], text=True)
 
     guest("/tmp/tapwin >/tmp/tapwin.events 2>&1 </dev/null &")
 
@@ -29,7 +31,7 @@ def check(name, port, out):
     width, height = map(int, ready.split()[1:])
     with tempfile.TemporaryDirectory() as directory:
         reference = Path(directory) / "display.png"
-        subprocess.run(["qvm", "shot", name, str(reference)], check=True)
+        subprocess.run([QVM, "shot", name, str(reference)], check=True)
         with Image.open(reference) as display:
             assert display.size == (width, height)
             rgb = display.convert("RGB")
@@ -65,7 +67,7 @@ def run(name, out):
     try:
         check(name, int(start.stdout.strip()), out)
     finally:
-        subprocess.run(["qvm", "down", name], check=True)
+        subprocess.run([QVM, "down", name], check=True)
 
 
 if __name__ == "__main__":

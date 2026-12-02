@@ -4,6 +4,8 @@ import sys
 import time
 
 from agent.probe_client import ProbeClient, ProbeError
+from pathlib import Path as _Path
+QVM = str(_Path(__file__).resolve().parents[3] / "tools" / "qvm")
 
 
 PEER_LINE = 'T4 peer "ready" \\ café'
@@ -22,7 +24,7 @@ def wait_for(description, read, matches):
 def run(name, port):
     def guest(command):
         return subprocess.check_output(
-            ["qvm", "sudo", name, command], text=True, timeout=15,
+            [QVM, "sudo", name, command], text=True, timeout=15,
         )
 
     def ready(path):

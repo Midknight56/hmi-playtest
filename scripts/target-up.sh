@@ -1,14 +1,15 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 # Start a fresh named machine. On success stdout contains only its host port.
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools/qvm}
 set -eu
 cd "$(dirname "$0")/.."
 name=${1:?usage: target-up.sh <new machine name>}
 out=$(make -s print-out)
 [[ -x $out/playprobe && -x $out/tapwin ]] || { echo 'Run scripts/build.sh first' >&2; exit 1; }
-cleanup() { qvm down "$name" >/dev/null; }
+cleanup() { "$QVM" down "$name" >/dev/null; }
 # Only stop a partial start when this invocation actually started the guest.
-if ! boot=$(qvm up "$name" 2>&1); then
+if ! boot=$("$QVM" up "$name" 2>&1); then
     [[ $boot != *"$name did not answer ssh"* ]] || cleanup
     printf '%s\n' "$boot" >&2
     exit 1
@@ -16,13 +17,13 @@ fi
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-qvm screen "$name" >&2
-qvm put "$name" "$out/playprobe" "$out/tapwin" /tmp
+"$QVM" screen "$name" >&2
+"$QVM" put "$name" "$out/playprobe" "$out/tapwin" /tmp
 # The stock image assigns the probe port to its development connector.
 # Release it only on the disposable guest created above. SSH stays available.
-qvm sudo "$name" 'slmctl -n /dev/slm-init "stop qconn" && { slay -f -s KILL qconn 2>/dev/null || true; }' >&2
+"$QVM" sudo "$name" 'slmctl -n /dev/slm-init "stop qconn" && { slay -f -s KILL qconn 2>/dev/null || true; }' >&2
 for ((i=0; i<20; ++i)); do
-    sockets=$(qvm sudo "$name" 'sockstat -4 -l -P tcp')
+    sockets=$("$QVM" sudo "$name" 'sockstat -4 -l -P tcp')
     if ! grep -Eq ':8000[[:space:]]' <<<"$sockets"; then break; fi
     sleep 0.25
 done
@@ -30,8 +31,8 @@ if grep -Eq ':8000[[:space:]]' <<<"$sockets"; then
     echo "Guest port 8000 is still occupied" >&2
     exit 1
 fi
-qvm sudo "$name" 'chmod 755 /tmp/playprobe /tmp/tapwin || exit 1; /tmp/playprobe </dev/null >/tmp/playprobe.log 2>&1 &'
-port=$(qvm info "$name" | tr ' ' '\n' | sed -n 's/^port8000=//p')
+"$QVM" sudo "$name" 'chmod 755 /tmp/playprobe /tmp/tapwin || exit 1; /tmp/playprobe </dev/null >/tmp/playprobe.log 2>&1 &'
+port=$("$QVM" info "$name" | tr ' ' '\n' | sed -n 's/^port8000=//p')
 for ((i=0; i<40; ++i)); do
     if PYTHONDONTWRITEBYTECODE=1 python3 - "$port" <<'PY'
 import sys
@@ -49,5 +50,5 @@ PY
     fi
     sleep 0.25
 done
-qvm sudo "$name" 'cat /tmp/playprobe.log' >&2
+"$QVM" sudo "$name" 'cat /tmp/playprobe.log' >&2
 exit 1

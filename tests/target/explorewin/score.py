@@ -12,6 +12,8 @@ from unittest.mock import patch
 from agent.ai import load_adviser
 from agent.explorer import explore
 from agent.probe_client import Action, InputKind, ProbeClient
+from pathlib import Path as _Path
+QVM = str(_Path(__file__).resolve().parents[3] / "tools" / "qvm")
 
 
 # Start by trying the already selected Home tab.
@@ -34,7 +36,7 @@ def reset(name, *args):
 def truth(name, previous=None):
     deadline = monotonic() + 5
     while monotonic() < deadline:
-        result = subprocess.run(["qvm", "ssh", name, "cat", TRUTH],
+        result = subprocess.run([QVM, "ssh", name, "cat", TRUTH],
                                 capture_output=True, text=True, check=False)
         if result.returncode == 0:
             page = json.loads(result.stdout)
@@ -101,7 +103,7 @@ def run(name, port):
 
     pid = reset(name)
     assert pid != calibration_pid
-    subprocess.run(["qvm", "ssh", name, "test", "!", "-e", TRUTH], check=True)
+    subprocess.run([QVM, "ssh", name, "test", "!", "-e", TRUTH], check=True)
     with ProbeClient("127.0.0.1", port) as client:
         client.hello()
         result = explore(client, seed=SEED, budget=BUDGET, pid=pid)
@@ -148,7 +150,7 @@ class _Replay:
 def _deep_freeze_trial(name, port, seed, budget=T9_BUDGET, adviser=None):
     pid = reset(name, "--bugs", T9_SWITCH)
     peer = int(subprocess.check_output(
-        ["qvm", "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True))
+        [QVM, "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True))
     assert peer != pid
     with ProbeClient("127.0.0.1", port) as probe:
         probe.hello()

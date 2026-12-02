@@ -9,6 +9,8 @@ from pathlib import Path
 from PIL import Image
 
 from agent.probe_client import Action, InputKind, ProbeClient
+from pathlib import Path as _Path
+QVM = str(_Path(__file__).resolve().parents[1] / "tools" / "qvm")
 
 
 APP = Path(__file__).resolve().parent
@@ -56,7 +58,7 @@ def reset(name, *options):
 
 def truth(name):
     result = subprocess.run(
-        ["qvm", "ssh", name, f"cat {TRUTH_PATH}"],
+        [QVM, "ssh", name, f"cat {TRUTH_PATH}"],
         capture_output=True, text=True, check=False,
     )
     return json.loads(result.stdout) if result.returncode == 0 else {}
@@ -146,7 +148,7 @@ def run(name, port, frame_dir=None):
 
     second_pid = reset(name, "--truth")
     assert second_pid != first_pid, "Reset reused the same process"
-    stopped = subprocess.run(["qvm", "ssh", name, f"kill -0 {first_pid} 2>/dev/null"],
+    stopped = subprocess.run([QVM, "ssh", name, f"kill -0 {first_pid} 2>/dev/null"],
                              capture_output=True, check=False)
     assert stopped.returncode == 1, f"Reset left process {first_pid} running"
     with ProbeClient("127.0.0.1", port) as probe:

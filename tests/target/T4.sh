@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tools/qvm}
 set -eo pipefail
 cd "$(dirname "$0")/../.."
 name=${1:?usage: T4.sh <new machine name>}
@@ -8,7 +9,7 @@ build_dir=$(mktemp -d)
 started=0
 cleanup() {
     if [[ $started == 1 ]]; then
-        qvm down "$name" >&2
+        "$QVM" down "$name" >&2
     fi
     rm -f -- "$build_dir/facts_peer" "$build_dir/facts_app"
     rmdir -- "$build_dir"
@@ -23,5 +24,5 @@ for fixture in facts_peer facts_app; do
 done
 port=$(bash scripts/target-up.sh "$name")
 started=1
-qvm put "$name" "$build_dir/facts_peer" "$build_dir/facts_app" /tmp
+"$QVM" put "$name" "$build_dir/facts_peer" "$build_dir/facts_app" /tmp
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -u tests/target/facts/check.py "$name" "$port"

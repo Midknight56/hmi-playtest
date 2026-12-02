@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tools/qvm}
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 name=${1:?usage: T2.sh <new machine name>}
@@ -9,7 +10,7 @@ started=0
 cleanup() {
     local status=$?
     if (( started )); then
-        qvm down "$name" >/dev/null || status=1
+        "$QVM" down "$name" >/dev/null || status=1
     fi
     rm -f "$temp/framewin.c" "$temp/framewin" "$temp/reference.png" "$temp/test_tiles"
     rmdir "$temp" || status=1
@@ -72,8 +73,8 @@ C
 qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror "$temp/framewin.c" -lscreen -o "$temp/framewin"
 port=$(scripts/target-up.sh "$name")
 started=1
-qvm put "$name" "$temp/framewin" /tmp
-qvm ssh "$name" 'chmod 755 /tmp/framewin || exit 1; /tmp/framewin >/tmp/t2.log 2>&1 </dev/null &'
+"$QVM" put "$name" "$temp/framewin" /tmp
+"$QVM" ssh "$name" 'chmod 755 /tmp/framewin || exit 1; /tmp/framewin >/tmp/t2.log 2>&1 </dev/null &'
 
 python=${PYTHON:-python3}
 if [[ -z ${PYTHON:-} && -x build/venv/bin/python ]]; then python=build/venv/bin/python; fi

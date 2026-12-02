@@ -7,6 +7,8 @@ import time
 from agent.probe_client import ProbeClient
 from tour import CLIMATE_READY, STREETS, TRACKS, TRUTH_PATH, TYRE_ALERT, crop, frame_image
 from tour import reset, tap, truth, visible_ink
+from pathlib import Path as _Path
+QVM = str(_Path(__file__).resolve().parents[1] / "tools" / "qvm")
 
 
 def wait_for(check, message):
@@ -38,7 +40,7 @@ def open_page(name, probe, tab, status, bug=None):
 
 
 def absent(name, path):
-    result = subprocess.run(["qvm", "ssh", name, f"test ! -e {path}"], check=False)
+    result = subprocess.run([QVM, "ssh", name, f"test ! -e {path}"], check=False)
     assert result.returncode == 0, path
 
 
@@ -56,7 +58,7 @@ def check_crash(name, probe):
 def check_freeze(name, probe):
     pid, climate = open_page(name, probe, "Climate", CLIMATE_READY, "freeze")
     peer = int(subprocess.check_output(
-        ["qvm", "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True
+        [QVM, "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True
     ))
     assert peer != pid and probe.facts(peer)["processes"][0]["name"] == "mediasvc"
     tap(probe, climate["Defrost"])
@@ -107,7 +109,7 @@ def check_deep_freeze(name, probe):
             state(name, "navigation", "Route cleared")
             continue
         peer = int(subprocess.check_output(
-            ["qvm", "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True
+            [QVM, "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True
         ))
         assert peer != pid and probe.facts(peer)["processes"][0]["name"] == "mediasvc"
         wait_for(lambda: any(thread["tid"] == 1 and thread["state"] == "STATE_REPLY"

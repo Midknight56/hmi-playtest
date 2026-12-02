@@ -1,5 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tools/qvm}
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 name=${1:?usage: T3.sh <new machine name> [wait|status]}
@@ -9,7 +10,7 @@ mode=${2:-wait}
 tmp=$(mktemp -d)
 started=0
 cleanup() {
-    if ((started)); then qvm down "$name" >/dev/null || return; fi
+    if ((started)); then "$QVM" down "$name" >/dev/null || return; fi
     rm -f "$tmp/devicecheck"
     rmdir "$tmp"
 }
@@ -20,8 +21,8 @@ qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -DTAPWIN_DEVICE_TEST \
     tests/target/tapwin.c probe/core/proto.c -o "$tmp/devicecheck"
 port=$(scripts/target-up.sh "$name")
 started=1
-qvm put "$name" "$tmp/devicecheck" /tmp
-qvm ssh "$name" 'chmod 755 /tmp/devicecheck || exit 1; /tmp/tapwin extended >/tmp/tapwin.t3 2>&1 </dev/null &'
+"$QVM" put "$name" "$tmp/devicecheck" /tmp
+"$QVM" ssh "$name" 'chmod 755 /tmp/devicecheck || exit 1; /tmp/tapwin extended >/tmp/tapwin.t3 2>&1 </dev/null &'
 input_status=0
 python3 - "$name" "$port" <<'PY' || input_status=$?
 import subprocess
@@ -98,5 +99,5 @@ with ProbeClient("127.0.0.1", int(port)) as client:
     print("PASS touch move, three pointer clicks and key press and release")
 PY
 device_status=0
-qvm sudo "$name" "/tmp/devicecheck $mode" || device_status=$?
+"$QVM" sudo "$name" "/tmp/devicecheck $mode" || device_status=$?
 ((input_status == 0 && device_status == 0))

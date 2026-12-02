@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/tools/qvm}
 set -euo pipefail
 
 vm=${1:-l4-sol-b-1}
 remote=/tmp/c2
 
-if ! qvm ssh "$vm" "test -x $remote/plain"; then
+if ! "$QVM" ssh "$vm" "test -x $remote/plain"; then
     echo 'FAIL: the plain probe is missing from the guest'
     exit 1
 fi
 
-qvm ssh "$vm" "cd $remote && ./plain --check" | tr -d '\r' |
+"$QVM" ssh "$vm" "cd $remote && ./plain --check" | tr -d '\r' |
     awk '
         /^READY plain$/ { ready = 1 }
         /^WIDGET label 48 48 544 44 Flight controls$/ { label = 1 }

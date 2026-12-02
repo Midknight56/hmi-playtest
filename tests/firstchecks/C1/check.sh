@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/tools/qvm}
 set -euo pipefail
 
 cd "$(dirname "$0")/../../.."
@@ -21,14 +22,14 @@ for source in win inject; do
         -o "$output/c1-$source" -lscreen
 done
 
-trap 'qvm down "$machine" >"$output/down.log"' EXIT
-qvm up "$machine" >"$output/up.log"
-qvm screen "$machine" >"$output/screen.log"
-qvm ssh "$machine" 'id; ls -l /dev/screen/.provider /dev/screen/.inject; true' >"$output/access.log" 2>&1
-qvm put "$machine" "$output/c1-win" "$output/c1-inject" /tmp
-qvm ssh "$machine" '/tmp/c1-win </dev/null >/tmp/c1-win.log 2>&1 &'
+trap '"$QVM" down "$machine" >"$output/down.log"' EXIT
+"$QVM" up "$machine" >"$output/up.log"
+"$QVM" screen "$machine" >"$output/screen.log"
+"$QVM" ssh "$machine" 'id; ls -l /dev/screen/.provider /dev/screen/.inject; true' >"$output/access.log" 2>&1
+"$QVM" put "$machine" "$output/c1-win" "$output/c1-inject" /tmp
+"$QVM" ssh "$machine" '/tmp/c1-win </dev/null >/tmp/c1-win.log 2>&1 &'
 for attempt in {1..20}; do
-    qvm ssh "$machine" 'cat /tmp/c1-win.log' >"$output/window.log"
+    "$QVM" ssh "$machine" 'cat /tmp/c1-win.log' >"$output/window.log"
     if grep -q '^READY 1280 768$' "$output/window.log"; then
         break
     fi
@@ -44,7 +45,7 @@ points=(48 40 640 40 1224 40 48 384 640 384 1224 384 48 704 640 704 1224 704 972
 status=0
 case "$mode" in
     auto|provider|app)
-        qvm ssh "$machine" /tmp/c1-inject "${mode/auto/provider}" "${points[@]}" \
+        "$QVM" ssh "$machine" /tmp/c1-inject "${mode/auto/provider}" "${points[@]}" \
             >"$output/inject.log" 2>&1 || status=$?
         if [[ $mode == auto && $status != 0 ]] &&
             grep -Eq '^screen_create_context.*: errno (1|13) ' "$output/inject.log"; then
@@ -52,20 +53,20 @@ case "$mode" in
             cat "$output/inject-user.log"
             echo 'Retrying the provider context as root'
             status=0
-            qvm sudo "$machine" /tmp/c1-inject provider "${points[@]}" \
+            "$QVM" sudo "$machine" /tmp/c1-inject provider "${points[@]}" \
                 >"$output/inject.log" 2>&1 || status=$?
         fi
         ;;
     root-provider)
-        qvm sudo "$machine" /tmp/c1-inject provider "${points[@]}" \
+        "$QVM" sudo "$machine" /tmp/c1-inject provider "${points[@]}" \
             >"$output/inject.log" 2>&1 || status=$?
         ;;
     *) echo "FAIL: unknown mode $mode"; exit 1 ;;
 esac
 sleep 0.25
-qvm get "$machine" /tmp/c1-win.log "$output"
+"$QVM" get "$machine" /tmp/c1-win.log "$output"
 cat "$output/inject.log"
-qvm shot "$machine" "$output/C1.png"
+"$QVM" shot "$machine" "$output/C1.png"
 if (( status != 0 )); then
     exit "$status"
 fi

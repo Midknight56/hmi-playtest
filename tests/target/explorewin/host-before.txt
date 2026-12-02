@@ -1,0 +1,65 @@
+test_adviser_gets_action_history_and_can_defer (test_explorer.ExplorerTest.test_adviser_gets_action_history_and_can_defer) ... ERROR
+test_perception_uses_pixels_and_ignores_frame_id_and_tile_layout (test_explorer.ExplorerTest.test_perception_uses_pixels_and_ignores_frame_id_and_tile_layout) ... ERROR
+test_plain_tour_is_repeatable_and_keeps_every_action (test_explorer.ExplorerTest.test_plain_tour_is_repeatable_and_keeps_every_action) ... ERROR
+test_record_retains_unchanged_and_repeated_steps (test_explorer.ExplorerTest.test_record_retains_unchanged_and_repeated_steps) ... ERROR
+test_zero_budget_records_the_start_view (test_explorer.ExplorerTest.test_zero_budget_records_the_start_view) ... ERROR
+
+======================================================================
+ERROR: test_adviser_gets_action_history_and_can_defer (test_explorer.ExplorerTest.test_adviser_gets_action_history_and_can_defer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/tests/host/test_explorer.py", line 139, in test_adviser_gets_action_history_and_can_defer
+    explore(client, seed=13, budget=3, adviser=Adviser())
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/agent/explorer.py", line 15, in explore
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_perception_uses_pixels_and_ignores_frame_id_and_tile_layout (test_explorer.ExplorerTest.test_perception_uses_pixels_and_ignores_frame_id_and_tile_layout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/tests/host/test_explorer.py", line 101, in test_perception_uses_pixels_and_ignores_frame_id_and_tile_layout
+    base = perceive(first)
+           ^^^^^^^^^^^^^^^
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/agent/perception/__init__.py", line 28, in perceive
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_plain_tour_is_repeatable_and_keeps_every_action (test_explorer.ExplorerTest.test_plain_tour_is_repeatable_and_keeps_every_action)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/tests/host/test_explorer.py", line 82, in test_plain_tour_is_repeatable_and_keeps_every_action
+    result = explore(client, seed=13, budget=33, pid=PID)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/agent/explorer.py", line 15, in explore
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_record_retains_unchanged_and_repeated_steps (test_explorer.ExplorerTest.test_record_retains_unchanged_and_repeated_steps)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/tests/host/test_explorer.py", line 116, in test_record_retains_unchanged_and_repeated_steps
+    before, after = perceive(screen(0)), perceive(screen(1, 2))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/agent/perception/__init__.py", line 28, in perceive
+    raise NotImplementedError
+NotImplementedError
+
+======================================================================
+ERROR: test_zero_budget_records_the_start_view (test_explorer.ExplorerTest.test_zero_budget_records_the_start_view)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/tests/host/test_explorer.py", line 148, in test_zero_budget_records_the_start_view
+    result = explore(client, budget=0)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/agent/explorer.py", line 15, in explore
+    raise NotImplementedError
+NotImplementedError
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.032s
+
+FAILED (errors=5)
+Exit code 1

@@ -1,0 +1,56 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_______ test_reproduces_rejects_a_mismatch_on_the_third_attempt[change0] _______
+tests/host/test_replay.py:34: in test_reproduces_rejects_a_mismatch_on_the_third_attempt
+    assert not reproduces(CANDIDATE, (B, D), replay)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+agent/shrink.py:13: in reproduces
+    raise NotImplementedError
+E   NotImplementedError
+_______ test_reproduces_rejects_a_mismatch_on_the_third_attempt[change1] _______
+tests/host/test_replay.py:34: in test_reproduces_rejects_a_mismatch_on_the_third_attempt
+    assert not reproduces(CANDIDATE, (B, D), replay)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+agent/shrink.py:13: in reproduces
+    raise NotImplementedError
+E   NotImplementedError
+_________________ test_shrink_rejects_an_unconfirmed_original __________________
+tests/host/test_replay.py:41: in test_shrink_rejects_an_unconfirmed_original
+    shrink(CANDIDATE, lambda actions: next(observed))
+agent/shrink.py:18: in shrink
+    raise NotImplementedError
+E   NotImplementedError
+______________ test_shrink_finds_the_shortest_ordered_subsequence ______________
+tests/host/test_replay.py:55: in test_shrink_finds_the_shortest_ordered_subsequence
+    assert shrink(CANDIDATE, replay) == shorter
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+agent/shrink.py:18: in shrink
+    raise NotImplementedError
+E   NotImplementedError
+_______________________ test_shrink_can_drop_every_input _______________________
+tests/host/test_replay.py:59: in test_shrink_can_drop_every_input
+    result = shrink(CANDIDATE, lambda actions: (replace(CANDIDATE, actions=tuple(actions)),))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+agent/shrink.py:18: in shrink
+    raise NotImplementedError
+E   NotImplementedError
+__________ test_generated_check_accepts_only_absence_of_the_same_bug ___________
+tests/host/test_replay.py:67: in test_generated_check_accepts_only_absence_of_the_same_bug
+    assert write_test(bug, path) == path
+           ^^^^^^^^^^^^^^^^^^^^^
+agent/testgen.py:14: in write_test
+    raise NotImplementedError
+E   NotImplementedError
+______________ test_replay_resets_first_and_uses_each_new_process ______________
+tests/host/test_replay.py:119: in test_replay_resets_first_and_uses_each_new_process
+    monkeypatch.setattr(reduction, "ProbeClient", Probe)
+E   AttributeError: <module 'agent.shrink' from '/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-G/agent/shrink.py'> has no attribute 'ProbeClient'
+=========================== short test summary info ============================
+FAILED tests/host/test_replay.py::test_reproduces_rejects_a_mismatch_on_the_third_attempt[change0]
+FAILED tests/host/test_replay.py::test_reproduces_rejects_a_mismatch_on_the_third_attempt[change1]
+FAILED tests/host/test_replay.py::test_shrink_rejects_an_unconfirmed_original
+FAILED tests/host/test_replay.py::test_shrink_finds_the_shortest_ordered_subsequence
+FAILED tests/host/test_replay.py::test_shrink_can_drop_every_input - NotImple...
+FAILED tests/host/test_replay.py::test_generated_check_accepts_only_absence_of_the_same_bug
+FAILED tests/host/test_replay.py::test_replay_resets_first_and_uses_each_new_process
+7 failed in 5.81s

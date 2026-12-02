@@ -1,0 +1,9 @@
+0 findings. Report at build/T10/l4-lead-8/clean/index.html.
+PASS T10 clean: exit 0
+1 finding. Report at build/T10/l4-lead-8/freeze/index.html.
+PASS T10 freeze: exit 1
+PASS T10: clean report is empty and freeze report identifies Defrost
+rc=0 seconds=338
+l4-lead-8        inactive 22220 
+
+[exited with code 0]

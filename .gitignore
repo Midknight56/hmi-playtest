@@ -24,3 +24,4 @@ qnx800/
 data/raw/
 __pycache__/
 evidence/gate-*.md
+*.egg-info/

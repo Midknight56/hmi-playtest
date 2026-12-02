@@ -32,8 +32,9 @@ python=${PYTHON:-python3}
 if [[ -z ${PYTHON:-} && -x build/venv/bin/python ]]; then python=build/venv/bin/python; fi
 case $python in */*) python="$(cd "$(dirname "$python")" && pwd)/$(basename "$python")" ;; esac
 export PYTHON=$python
-if [[ $python == */build/venv/bin/python ]] && ! "$python" -c 'import rapidocr_onnxruntime' 2>/dev/null; then
-    "$python" -m pip install -q ".[test]" || { echo 'Gate stopped: Python requirements did not install' >&2; exit 2; }
+if [[ $python == */build/venv/bin/python ]]; then
+    # Editable, so the pytest plugin that generated tests use is always this checkout's code.
+    "$python" -m pip install -q -e ".[test]" || { echo 'Gate stopped: Python requirements did not install' >&2; exit 2; }
 fi
 gate_case F5 "One frame and one tap" env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. \
     "$python" tests/target/test_skeleton.py "${1:-playtest-$$}" --out build/skeleton

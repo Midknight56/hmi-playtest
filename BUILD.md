@@ -17,7 +17,7 @@ export QVM_IMG=/path/to/quickstart/output
 
 ```bash
 python3 -m venv --system-site-packages build/venv
-build/venv/bin/python -m pip install ".[test]"
+build/venv/bin/python -m pip install -e ".[test]"
 source ~/qnx800/qnxsdp-env.sh
 scripts/build.sh
 make -C tests/host test

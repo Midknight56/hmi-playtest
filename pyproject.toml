@@ -12,6 +12,9 @@ dependencies = ["rapidocr-onnxruntime==1.4.4"]
 [project.optional-dependencies]
 test = ["pytest", "Pillow"]
 
+[project.entry-points.pytest11]
+playtest = "agent.pytest_plugin"
+
 [tool.setuptools.packages.find]
 include = ["agent*"]
 

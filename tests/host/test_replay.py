@@ -2,6 +2,7 @@
 """Check fresh replay, input reduction and the generated regression tests."""
 import argparse
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -173,26 +174,12 @@ def cockpit_replay(name, port, switches):
     return make_replay(reset, port=port)
 
 
-@pytest.fixture
-def replay():
-    """Supply the requested app reset to a generated test."""
-    return cockpit_replay(
-        os.environ["PLAYTEST_REPLAY_MACHINE"],
-        int(os.environ["PLAYTEST_REPLAY_PORT"]),
-        os.environ["PLAYTEST_REPLAY_SWITCHES"],
-    )
-
-
 def run_generated(path, name, port, switches):
-    env = {
-        **os.environ,
-        "PLAYTEST_REPLAY_MACHINE": name,
-        "PLAYTEST_REPLAY_PORT": str(port),
-        "PLAYTEST_REPLAY_SWITCHES": switches,
-    }
+    # The same settings a user gives: the installed plugin supplies the replay fixture.
+    restart = shlex.join(["bash", "sample-app/reset.sh", name, *(["--bugs", switches] if switches else [])])
+    env = {**os.environ, "PLAYTEST_PORT": str(port), "PLAYTEST_APP": "cockpit", "PLAYTEST_RESTART": restart}
     return subprocess.run(
-        [sys.executable, "-B", "-m", "pytest", "-q", "--tb=short", "--color=no",
-         "-p", "test_replay", str(path)],
+        [sys.executable, "-B", "-m", "pytest", "-q", "--tb=short", "--color=no", str(path)],
         env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
     )
 

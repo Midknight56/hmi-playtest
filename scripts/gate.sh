@@ -3,11 +3,11 @@
 cd "$(dirname "$0")/.." || exit 1
 source scripts/lib/gate-lib.sh
 gate_begin "HMI Playtest Agent"
-gate_case T1 "Host protocol and client" make -s -C tests/host test
 python=${PYTHON:-python3}
 if [[ -z ${PYTHON:-} && -x build/venv/bin/python ]]; then python=build/venv/bin/python; fi
 gate_case F5 "One frame and one tap" env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. \
     "$python" tests/target/test_skeleton.py "${1:-playtest-$$}" --out build/skeleton
+gate_case T1 "Host protocol and client" make -s -C tests/host test
 planned_case() {
     local runner="tests/target/$1.sh"
     if [[ -f $runner ]]; then

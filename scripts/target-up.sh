@@ -18,7 +18,19 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 qvm screen "$name" >&2
 qvm put "$name" "$out/playprobe" "$out/tapwin" /tmp
-qvm sudo "$name" 'chmod 755 /tmp/playprobe /tmp/tapwin && /tmp/playprobe </dev/null >/tmp/playprobe.log 2>&1 &'
+# The stock image assigns the probe port to its development connector.
+# Release it only on the disposable guest created above. SSH stays available.
+qvm sudo "$name" 'slmctl -n /dev/slm-init "stop qconn" && { slay -f -s KILL qconn 2>/dev/null || true; }' >&2
+for ((i=0; i<20; ++i)); do
+    sockets=$(qvm sudo "$name" 'sockstat -4 -l -P tcp')
+    if ! grep -Eq ':8000[[:space:]]' <<<"$sockets"; then break; fi
+    sleep 0.25
+done
+if grep -Eq ':8000[[:space:]]' <<<"$sockets"; then
+    echo "Guest port 8000 is still occupied" >&2
+    exit 1
+fi
+qvm sudo "$name" 'chmod 755 /tmp/playprobe /tmp/tapwin || exit 1; /tmp/playprobe </dev/null >/tmp/playprobe.log 2>&1 &'
 port=$(qvm info "$name" | tr ' ' '\n' | sed -n 's/^port8000=//p')
 for ((i=0; i<40; ++i)); do
     if PYTHONDONTWRITEBYTECODE=1 python3 - "$port" <<'PY'

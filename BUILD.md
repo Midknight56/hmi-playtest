@@ -43,7 +43,10 @@ PY
 
 ```bash
 scp -P 2222 "$(make -s print-out)/playprobe" "$(make -s print-out)/tapwin" qnxuser@127.0.0.1:/tmp/
+ssh -t -p 2222 qnxuser@127.0.0.1 'sudo slmctl -n /dev/slm-init "stop qconn" && { sudo slay -f -s KILL qconn || true; }'
 ssh -t -p 2222 qnxuser@127.0.0.1 'sudo sh -c "screen -u 36:36 -c /usr/share/screen/graphics-virtual-display.conf && waitfor /dev/screen 10 && /tmp/playprobe"'
 ```
+
+On the stock image, port 8000 belongs to `qconn`. Release it in the disposable guest before starting the probe. The named machine helper does this automatically. SSH uses its own port.
 
 The full automated skeleton uses the shared `qvm` runner. A second build target is available with `make aarch64`. The tested guest architecture is x86_64.

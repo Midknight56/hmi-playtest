@@ -32,7 +32,8 @@ int pp_frame(pp_screen *s, uint32_t since, pp_body *out) {
     if (since) return ENOTSUP;
     static uint32_t id;
     int dims[2], stride, usage = SCREEN_USAGE_NATIVE | SCREEN_USAGE_READ;
-    int format = SCREEN_FORMAT_RGBA8888;
+    /* The capture buffer must expose R,G,B,A in ascending byte addresses. */
+    int format = SCREEN_FORMAT_BGRA8888;
     screen_pixmap_t pix;
     screen_buffer_t buf;
     void *pixels;

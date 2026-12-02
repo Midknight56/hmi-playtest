@@ -1,0 +1,1 @@
+FAIL T5: sample-app/install.sh is missing

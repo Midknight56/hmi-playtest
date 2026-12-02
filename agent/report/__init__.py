@@ -36,9 +36,11 @@ def write_report(screens: ScreenMap, findings: Sequence[Finding], directory: Pat
     """Write a local HTML page with finding snapshots, replay steps and a screen map."""
     directory.mkdir(parents=True, exist_ok=True)
     text = text if text is not None else ScreenText()
-    screen_ids = {key: f"screen-{index}" for index, key in enumerate(screens.views, 1)}
     names = {key: text.title(view) or f"Screen {index}"
              for index, (key, view) in enumerate(screens.views.items(), 1)}
+    # Views that share a title are one screen whose status text changed: one anchor for all of them.
+    anchors: dict[str, str] = {}
+    screen_ids = {key: anchors.setdefault(names[key], f"screen-{len(anchors) + 1}") for key in screens.views}
     cards = [
         _finding_card(finding, directory, index, screen_ids, names, screens.steps, text)
         for index, finding in enumerate(findings, 1)
@@ -67,7 +69,7 @@ def write_report(screens: ScreenMap, findings: Sequence[Finding], directory: Pat
   </section>
   <section aria-labelledby="screens">
     <div class="section-heading"><h2 id="screens">Screen map</h2>
-      <span class="count">{len(screen_ids)} screens · {len(screens.steps)} observations</span></div>
+      <span class="count">{len(anchors)} screens · {len(screens.steps)} observations</span></div>
     {_screen_map(screens, screen_ids, names, text)}
   </section>
 </main>
@@ -221,21 +223,29 @@ def _screen_link(key: str, screen_ids: dict[str, str], names: dict[str, str],
 def _screen_map(screens: ScreenMap, screen_ids: dict[str, str], names: dict[str, str], text: ScreenText) -> str:
     if not screens.views and not screens.steps:
         return '<p class="empty">No screens observed.</p>'
-    nodes = []
+    merged: dict[str, tuple[str, list[str]]] = {}
     for key, view in screens.views.items():
-        labels = ", ".join(escape(label) for widget in view.widgets if (label := text.label(view, widget)))
-        nodes.append(
-            f'<li id="{screen_ids[key]}" data-screen="{escape(key)}"><strong>{escape(names[key])}</strong>'
-            f'<span>{labels or "No control labels recorded."}</span></li>'
-        )
+        first, labels = merged.setdefault(screen_ids[key], (key, []))
+        for widget in view.widgets:
+            if (label := text.label(view, widget)) and label not in labels:
+                labels.append(label)
+    nodes = [
+        f'<li id="{anchor}" data-screen="{escape(key)}"><strong>{escape(names[key])}</strong>'
+        f'<span>{", ".join(escape(label) for label in labels) or "No control labels recorded."}</span></li>'
+        for anchor, (key, labels) in merged.items()
+    ]
     actions = tuple(step.action for step in screens.steps)
-    transitions = []
+    transitions, seen = [], set()
     for group in action_groups(actions):
         before, after = screens.steps[group[0]].before, screens.steps[group[-1]].after
+        described = _describe_group(actions, group, screens.steps, text)
+        if (edge := (screen_ids.get(before.key), screen_ids.get(after.key), described)) in seen:
+            continue
+        seen.add(edge)
         transitions.append(
             f"<li>{_screen_link(before.key, screen_ids, names)} "
             f'<span aria-label="to">→</span> {_screen_link(after.key, screen_ids, names)}'
-            f'<span class="transition-action">{_describe_group(actions, group, screens.steps, text)}</span></li>'
+            f'<span class="transition-action">{described}</span></li>'
         )
     observed = (
         '<ol class="transitions">' + "".join(transitions) + "</ol>"

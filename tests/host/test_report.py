@@ -205,3 +205,42 @@ def test_report_reads_new_screen_titles_and_tapped_words(tmp_path):
     for attrs, view in zip(page.attrs("img"), (second, blank), strict=True):
         with Image.open(local_target(report, attrs["src"])) as screenshot:
             assert screenshot.tobytes() == view.frame.tiles[0].pixels
+
+
+def test_report_map_merges_views_with_the_same_title(tmp_path):
+    from agent.report._labels import ScreenText
+
+    class Titles(ScreenText):
+        names = {"a1": "Media", "a2": "Media", "b1": "Alerts"}
+
+        def title(self, view):
+            return self.names[view.key]
+
+        def label(self, view, widget):
+            return widget.label
+
+        def tapped(self, view, action):
+            return ""
+
+    def view(key, *labels):
+        return View(key, Frame(1, 480, 240, ()),
+                    tuple(Widget(label, 10 + 60 * i, 10, 50, 40) for i, label in enumerate(labels)))
+
+    playing, paused, alerts = view("a1", "Play", "Next"), view("a2", "Play", "Cover"), view("b1", "Acknowledge")
+    down, up = Action(InputKind.DOWN, 20, 20, contact=1), Action(InputKind.UP, 20, 20, contact=1)
+    facts = dict(cursor=0, processes=[], threads=[], crashes=[], logs=[])
+    screens = ScreenMap()
+    for before, after in ((playing, paused), (paused, playing), (playing, paused), (paused, alerts)):
+        screens.record(Step(before, down, before, facts, 0))
+        screens.record(Step(before, up, after, facts, 0))
+    page = Page(write_report(screens, [], tmp_path, text=Titles()).read_text(encoding="utf-8"))
+    content = " ".join(page.content)
+
+    nodes = [attrs for attrs in page.attrs("li") if "data-screen" in attrs]
+    assert [attrs["data-screen"] for attrs in nodes] == ["a1", "b1"]
+    assert "2 screens" in content
+    assert "Play, Next, Cover" in content
+    links = [attrs["href"] for attrs in page.attrs("a") if attrs.get("href", "").startswith("#screen-")]
+    assert set(links) <= {"#" + attrs["id"] for attrs in nodes}
+    transitions = [attrs for attrs in page.attrs("li") if "data-screen" not in attrs]
+    assert len(transitions) == 2

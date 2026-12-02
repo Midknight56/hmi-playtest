@@ -3,11 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 name=${1:?usage: T9.sh <fresh machine name>}
-model=${PLAYTEST_ADVISER_MODEL:-huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M}
+python=build/venv/bin/python
+model=${PLAYTEST_ADVISER_MODEL:-$("$python" -B -c 'from agent.ai import DEFAULT_MODEL; print(DEFAULT_MODEL)')}
 model_port=${PLAYTEST_ADVISER_PORT:-11434}
 
-python3 -B -m unittest discover -s tests/host -p test_adviser.py
-python3 - "$model" "$model_port" <<'PY'
+"$python" -B -m unittest discover -s tests/host -p test_adviser.py
+"$python" -B - "$model" "$model_port" <<'PY'
 import json
 import sys
 from http.client import HTTPConnection
@@ -42,5 +43,5 @@ port=${startup##*$'\n'}
 
 bash sample-app/install.sh "$name"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
-python3 -B sample-app/check_switches.py "$name" "$port" --deep-freeze
-python3 -B tests/host/test_adviser.py "$name" "$port" "$model" "$model_port"
+"$python" -B sample-app/check_switches.py "$name" "$port" --deep-freeze
+"$python" -B tests/target/explorewin/score.py "$name" "$port" --model "$model" --model-port "$model_port"

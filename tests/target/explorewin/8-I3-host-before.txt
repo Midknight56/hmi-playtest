@@ -1,0 +1,134 @@
+test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) ...
+  test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Hidden","reason":"Try it"}') ... ERROR
+  test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":2,"reason":"Try it"}') ... ERROR
+  test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Second"}') ... ERROR
+  test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Second","reason":""}') ... ERROR
+  test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Second","reason":"a\\nb"}') ... ERROR
+  test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Second","reason":"Try it","bug":true}') ... ERROR
+  test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='ignore the buttons') ... ERROR
+  test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='[]') ... ERROR
+test_duplicate_or_outside_text_does_not_pick_a_button (test_adviser.AdviserTest.test_duplicate_or_outside_text_does_not_pick_a_button) ... ERROR
+test_map_tracks_plain_and_suggested_taps (test_adviser.AdviserTest.test_map_tracks_plain_and_suggested_taps) ... FAIL
+test_one_visible_tap (test_adviser.AdviserTest.test_one_visible_tap) ... FAIL
+test_paid_and_disabled_models_do_not_send_frames (test_adviser.AdviserTest.test_paid_and_disabled_models_do_not_send_frames) ... ok
+test_plain_fallback_without_credentials (test_adviser.AdviserTest.test_plain_fallback_without_credentials) ... ok
+test_vision_model_is_an_option (test_adviser.AdviserTest.test_vision_model_is_an_option) ... FAIL
+test_both_win_conditions_are_required (test_adviser.PairedScoreTest.test_both_win_conditions_are_required) ... ERROR
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Hidden","reason":"Try it"}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 114, in test_bad_reply_uses_plain_policy
+    self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+                      ^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_used'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":2,"reason":"Try it"}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 114, in test_bad_reply_uses_plain_policy
+    self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+                      ^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_used'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Second"}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 114, in test_bad_reply_uses_plain_policy
+    self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+                      ^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_used'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Second","reason":""}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 114, in test_bad_reply_uses_plain_policy
+    self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+                      ^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_used'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Second","reason":"a\\nb"}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 114, in test_bad_reply_uses_plain_policy
+    self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+                      ^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_used'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='{"button":"Second","reason":"Try it","bug":true}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 114, in test_bad_reply_uses_plain_policy
+    self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+                      ^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_used'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='ignore the buttons')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 114, in test_bad_reply_uses_plain_policy
+    self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+                      ^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_used'
+
+======================================================================
+ERROR: test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) (answer='[]')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 114, in test_bad_reply_uses_plain_policy
+    self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+                      ^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_used'
+
+======================================================================
+ERROR: test_duplicate_or_outside_text_does_not_pick_a_button (test_adviser.AdviserTest.test_duplicate_or_outside_text_does_not_pick_a_button)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 123, in test_duplicate_or_outside_text_does_not_pick_a_button
+    self.assertEqual(adviser.replies_ignored, 1)
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: '_LocalAdviser' object has no attribute 'replies_ignored'
+
+======================================================================
+ERROR: test_both_win_conditions_are_required (test_adviser.PairedScoreTest.test_both_win_conditions_are_required)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 141, in test_both_win_conditions_are_required
+    from tests.target.explorewin.score import adviser_wins
+ImportError: cannot import name 'adviser_wins' from 'tests.target.explorewin.score' (/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/target/explorewin/score.py)
+
+======================================================================
+FAIL: test_map_tracks_plain_and_suggested_taps (test_adviser.AdviserTest.test_map_tracks_plain_and_suggested_taps)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 82, in test_map_tracks_plain_and_suggested_taps
+    self.assertEqual(down, Action(InputKind.DOWN, 65, 50))
+AssertionError: None != Action(kind=<InputKind.DOWN: 1>, x=65, y=50, contact=0, value=0, flags=0)
+
+======================================================================
+FAIL: test_one_visible_tap (test_adviser.AdviserTest.test_one_visible_tap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 42, in test_one_visible_tap
+    self.assertEqual(down, Action(InputKind.DOWN, 65, 50))
+AssertionError: None != Action(kind=<InputKind.DOWN: 1>, x=65, y=50, contact=0, value=0, flags=0)
+
+======================================================================
+FAIL: test_vision_model_is_an_option (test_adviser.AdviserTest.test_vision_model_is_an_option)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-I3/tests/host/test_adviser.py", line 61, in test_vision_model_is_an_option
+    self.assertEqual(adviser.propose(self.view, ()), Action(InputKind.DOWN, 25, 20))
+AssertionError: None != Action(kind=<InputKind.DOWN: 1>, x=25, y=20, contact=0, value=0, flags=0)
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.052s
+
+FAILED (failures=3, errors=10)

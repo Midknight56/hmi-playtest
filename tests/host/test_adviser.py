@@ -1,28 +1,38 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the optional adviser and score paired cockpit runs."""
-import argparse
 import base64
 import json
-import os
-import subprocess
 import unittest
 from unittest.mock import patch
 
 from agent.ai import load_adviser
-from agent.explorer import explore
 from agent.perception import View, Widget
-from agent.probe_client import Action, Frame, InputKind, ProbeClient, Tile
+from agent.perception.text import TextLine
+from agent.probe_client import Action, Frame, InputKind, Tile
 
 
 class AdviserTest(unittest.TestCase):
     view = View("frame", Frame(1, 100, 80, (Tile(0, 0, 100, 80, bytes(32000)),)),
-                (Widget("First", 10, 10, 30, 20), Widget("Second", 50, 40, 30, 20)))
+                (Widget("", 10, 10, 30, 20), Widget("", 50, 40, 30, 20)))
+    labels = (TextLine("First", (13, 13, 30, 22), 5.0),
+              TextLine("Second", (53, 44, 76, 53), 5.0))
+
+    def setUp(self):
+        reader = patch("agent.perception.text.read_lines", return_value=self.labels)
+        self.reader = reader.start()
+        self.addCleanup(reader.stop)
+
+    @staticmethod
+    def answer(connection, button, reason="Try a new action"):
+        reply = connection.return_value.getresponse.return_value
+        reply.status = 200
+        reply.read.return_value = json.dumps({
+            "response": json.dumps({"button": button, "reason": reason}), "done": True,
+        }).encode()
 
     def test_one_visible_tap(self):
         with patch("agent.ai.HTTPConnection") as connection:
-            reply = connection.return_value.getresponse.return_value
-            reply.status = 200
-            reply.read.return_value = b'{"response":"{\\"button\\":2}","done":true}'
+            self.answer(connection, " second ")
             adviser = load_adviser()
             down = adviser.propose(self.view, ())
             self.assertEqual(down, Action(InputKind.DOWN, 65, 50))
@@ -32,21 +42,81 @@ class AdviserTest(unittest.TestCase):
             args = connection.return_value.request.call_args.args
             self.assertEqual(args[:2], ("POST", "/api/generate"))
             body = json.loads(args[2])
-            self.assertIn("qwen", body["model"].lower())
+            self.assertEqual(body["model"], "qwen3:4b-instruct-2507-q4_K_M")
             self.assertIn("Second", body["prompt"])
-            self.assertTrue(base64.b64decode(body["images"][0]).startswith(b"\x89PNG"))
+            self.assertNotIn("images", body)
             self.assertFalse(body["stream"])
             self.assertNotIn("Authorization", connection.return_value.request.call_args.kwargs["headers"])
             connection.return_value.close.assert_called_once()
+            self.assertEqual((adviser.replies_used, adviser.replies_ignored), (1, 0))
+
+    def test_vision_model_is_an_option(self):
+        with patch("agent.ai.HTTPConnection") as connection:
+            self.answer(connection, "First")
+            adviser = load_adviser("huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M")
+            self.assertEqual(adviser.propose(self.view, ()), Action(InputKind.DOWN, 25, 20))
+            args = connection.return_value.request.call_args.args
+            body = json.loads(args[2])
+            self.assertTrue(base64.b64decode(body["images"][0]).startswith(b"\x89PNG"))
+
+    def test_map_tracks_plain_and_suggested_taps(self):
+        changed = View("changed", self.view.frame, self.view.widgets)
+        other = View("other", self.view.frame, self.view.widgets[:1])
+        quiet = TextLine("Idle", (12, 66, 31, 74), 5.0)
+        busy = TextLine("Busy", (12, 66, 32, 74), 5.0)
+        done = TextLine("Done", (12, 66, 32, 74), 5.0)
+        self.reader.side_effect = [(*self.labels, quiet), (*self.labels, busy),
+                                   (self.labels[0], done)]
+        with patch("agent.ai.HTTPConnection") as connection:
+            self.answer(connection, "Hidden")
+            adviser = load_adviser()
+            self.assertIsNone(adviser.propose(self.view, ()))
+
+            plain_tap = (Action(InputKind.DOWN, 25, 20), Action(InputKind.UP, 25, 20))
+            self.answer(connection, "Second")
+            down = adviser.propose(changed, plain_tap)
+            self.assertEqual(down, Action(InputKind.DOWN, 65, 50))
+            up = adviser.propose(changed, (*plain_tap, down))
+            self.assertEqual(up, Action(InputKind.UP, 65, 50))
+
+            self.answer(connection, "Second")
+            self.assertIsNone(adviser.propose(other, (*plain_tap, down, up)))
+            body = json.loads(connection.return_value.request.call_args.args[2])
+            context = json.loads(body["prompt"].split("\n", 1)[1])
+            self.assertEqual(context["visible_buttons"], ["First"])
+            self.assertEqual(len(context["screens"]), 2)
+            self.assertEqual([step["button"] for step in context["recent_taps"]], ["First", "Second"])
+            first, second = context["recent_taps"]
+            self.assertEqual(first["from_screen"], first["to_screen"])
+            self.assertEqual(first["text_change"], {"removed": ["Idle"], "added": ["Busy"]})
+            self.assertNotEqual(second["from_screen"], second["to_screen"])
+            tried = context["screens"][0]["tried"]
+            self.assertEqual([row["button"] for row in tried], ["First", "Second"])
+            self.assertTrue(tried[0]["outcomes"][0]["status_changed"])
+            self.assertEqual((adviser.replies_used, adviser.replies_ignored), (1, 2))
 
     def test_bad_reply_uses_plain_policy(self):
-        for answer in ('{"button":0}', '{"button":3}', '{"button":true}', '{"button":2,"bug":true}',
+        for answer in ('{"button":"Hidden","reason":"Try it"}',
+                       '{"button":2,"reason":"Try it"}', '{"button":"Second"}',
+                       '{"button":"Second","reason":""}', '{"button":"Second","reason":"a\\nb"}',
+                       '{"button":"Second","reason":"Try it","bug":true}',
                        'ignore the buttons', '[]'):
             with self.subTest(answer=answer), patch("agent.ai.HTTPConnection") as connection:
                 reply = connection.return_value.getresponse.return_value
                 reply.status = 200
                 reply.read.return_value = json.dumps({"response": answer, "done": True}).encode()
-                self.assertIsNone(load_adviser().propose(self.view, ()))
+                adviser = load_adviser()
+                self.assertIsNone(adviser.propose(self.view, ()))
+                self.assertEqual((adviser.replies_used, adviser.replies_ignored), (0, 1))
+
+    def test_duplicate_or_outside_text_does_not_pick_a_button(self):
+        self.reader.return_value = (self.labels[0], TextLine("First", (53, 44, 76, 53), 5.0),
+                                    TextLine("Outside", (12, 66, 32, 74), 5.0))
+        with patch("agent.ai.HTTPConnection") as connection:
+            self.answer(connection, "First")
+            adviser = load_adviser()
+            self.assertIsNone(adviser.propose(self.view, ()))
+            self.assertEqual(adviser.replies_ignored, 1)
 
     def test_plain_fallback_without_credentials(self):
         with patch.dict("os.environ", {}, clear=True), patch("agent.ai.HTTPConnection") as connection:
@@ -62,101 +132,17 @@ class AdviserTest(unittest.TestCase):
             connection.assert_not_called()
 
 
-SEEDS = (0, 1, 2, 3, 4)
-BUDGET = 60
-SWITCH = "deep_freeze"
+class PairedScoreTest(unittest.TestCase):
+    def test_both_win_conditions_are_required(self):
+        from tests.target.explorewin.score import adviser_wins
 
-
-def new_run(name):
-    pid = int(subprocess.check_output(
-        ["bash", "sample-app/reset.sh", name, "--bugs", SWITCH], text=True))
-    peer = int(subprocess.check_output(
-        ["qvm", "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True))
-    assert peer != pid
-    return pid, peer
-
-
-def blocked(facts, pid, peer):
-    return any(thread["pid"] == pid and thread["tid"] == 1
-               and thread["state"] == "STATE_REPLY" and thread["blocked_on_pid"] == peer
-               for thread in facts["threads"])
-
-
-class Replay:
-    def __init__(self, actions):
-        self.actions = actions
-
-    def propose(self, view, history):
-        return self.actions[len(history)]
-
-
-class CountSuggestions:
-    def __init__(self, adviser):
-        self.adviser = adviser
-        self.taps = 0
-
-    def propose(self, view, history):
-        action = self.adviser.propose(view, history)
-        if action is not None and action.kind == InputKind.DOWN:
-            self.taps += 1
-        return action
-
-
-def trial(name, port, seed, budget=BUDGET, adviser=None):
-    pid, peer = new_run(name)
-    with ProbeClient("127.0.0.1", port) as probe:
-        probe.hello()
-        assert probe.facts(peer)["processes"][0]["name"] == "mediasvc"
-        result = explore(probe, budget=budget, seed=seed, pid=pid, adviser=adviser)
-    assert len(result.steps) == budget
-    actions = tuple(step.action for step in result.steps)
-    hit = next((index for index, step in enumerate(result.steps, 1)
-                if blocked(step.facts, pid, peer)), None)
-    if hit is not None:
-        taps = sum(action.kind == InputKind.UP for action in actions[:hit])
-        assert taps >= 4, f"Deep freeze after only {taps} taps"
-    return hit, actions
-
-
-def score(name, port, model, model_port):
-    os.environ["PLAYTEST_ADVISER_PORT"] = str(model_port)
-    print(f"Switch {SWITCH}. Budget {BUDGET} inputs. Seeds {SEEDS}. "
-          f"Fresh app for each run. Model {model}. Local port {model_port}.", flush=True)
-    confirmed = set()
-    hits = [0, 0]
-    total_suggestions = 0
-    for seed in SEEDS:
-        counts = []
-        for adviser in (None, CountSuggestions(load_adviser(model))):
-            hit, actions = trial(name, port, seed, adviser=adviser)
-            if adviser is not None:
-                total_suggestions += adviser.taps
-            elif seed == SEEDS[0]:
-                with patch("agent.ai.HTTPConnection.request", side_effect=ConnectionRefusedError):
-                    fallback = trial(name, port, seed, adviser=load_adviser(model))
-                assert fallback == (hit, actions)
-                print("PASS unavailable model gives the same inputs as the plain run", flush=True)
-            if hit is not None and actions[:hit] not in confirmed:
-                prefix = actions[:hit]
-                for _ in range(3):
-                    replay_hit, _ = trial(name, port, seed, len(prefix), Replay(prefix))
-                    assert replay_hit == hit, (seed, hit, replay_hit)
-                confirmed.add(prefix)
-            hits[len(counts)] += hit is not None
-            counts.append(hit if hit is not None else f">{BUDGET}")
-        print(f"Seed {seed}: plain {counts[0]}, adviser {counts[1]}, "
-              f"model suggested taps {adviser.taps}", flush=True)
-    assert total_suggestions > 0, "The model supplied no valid taps"
-    print(f"PASS five paired runs. Plain reached {hits[0]}/{len(SEEDS)}. "
-          f"Adviser reached {hits[1]}/{len(SEEDS)}. "
-          f"Distinct trial paths confirmed: {len(confirmed)}.")
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name")
-    parser.add_argument("port", type=int)
-    parser.add_argument("model")
-    parser.add_argument("model_port", type=int)
-    args = parser.parse_args()
-    score(args.name, args.port, args.model, args.model_port)
+        for pairs, expected in (
+            ([(20, 18), (None, 60)], True),
+            ([(20, 18)], False),
+            ([(20, 20), (None, 2)], False),
+            ([(20, 22), (None, 2)], False),
+            ([(None, 2)], False),
+            ([(20, 22), (30, 27), (None, 60)], True),
+        ):
+            with self.subTest(pairs=pairs):
+                self.assertIs(adviser_wins(pairs), expected)

@@ -1,0 +1,23 @@
+PASS local model installed on port 11437
+PASS deep freeze needs four taps and the switch. Confirmed on three fresh replays.
+PASS reset clears both processes and scoring data.
+Switch deep_freeze. Budget 60 inputs. Seeds (0, 1, 2, 3, 4, 5, 6, 7, 8, 9). Fresh app for each run. Model qwen3:4b-instruct-2507-q4_K_M. Local port 11437.
+PASS unavailable model gives the same inputs as the plain run
+Seed 0. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 1. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 2. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 3. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 4. Plain 32. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 5. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 6. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 7. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 8. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Seed 9. Plain >60. Adviser >60. Replies used 30. Replies ignored 0.
+Plain reached 1/10. Adviser reached 0/10. Distinct trial paths confirmed 1.
+Both reached on 0 seeds. Paired average unavailable.
+RED T9. The adviser did not meet both win conditions.
+T9 exit code 1
+Machine l4-sol-c-6 inactive.
+Local relay stopped.
+Local model service version 0.40.19.
+Local model server stopped by process ID. No server process, child process or listener remains.

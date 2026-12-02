@@ -1,0 +1,6 @@
+PASS T6: 5 cockpit pages, 32 inputs, seed 2
+Inputs to all 5 pages: 10
+PASS repeated visits and 1 taps with no visible effect
+PASS ordered probe inputs and app facts for every step
+T6 exit code 0
+Machine l4-sol-c-7 inactive.

@@ -1,0 +1,16 @@
+test_bad_reply_uses_plain_policy (test_adviser.AdviserTest.test_bad_reply_uses_plain_policy) ... ok
+test_duplicate_or_outside_text_does_not_pick_a_button (test_adviser.AdviserTest.test_duplicate_or_outside_text_does_not_pick_a_button) ... ok
+test_map_tracks_plain_and_suggested_taps (test_adviser.AdviserTest.test_map_tracks_plain_and_suggested_taps) ... ok
+test_one_visible_tap (test_adviser.AdviserTest.test_one_visible_tap) ... ok
+test_paid_and_disabled_models_do_not_send_frames (test_adviser.AdviserTest.test_paid_and_disabled_models_do_not_send_frames) ... ok
+test_plain_fallback_without_credentials (test_adviser.AdviserTest.test_plain_fallback_without_credentials) ... ok
+test_vision_model_is_an_option (test_adviser.AdviserTest.test_vision_model_is_an_option) ... ok
+test_both_win_conditions_are_required (test_adviser.PairedScoreTest.test_both_win_conditions_are_required) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.055s
+
+OK
+
+Full host test set.
+39 passed, 22 subtests passed.

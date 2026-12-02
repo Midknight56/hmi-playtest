@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Score a fresh blind tour against the cockpit's visible headings."""
+"""Score the blind tour and paired deep freeze trials."""
+import argparse
 import json
+import os
 import subprocess
 import sys
 from collections import defaultdict
 from time import monotonic, sleep
+from unittest.mock import patch
 
+from agent.ai import load_adviser
 from agent.explorer import explore
 from agent.probe_client import Action, InputKind, ProbeClient
 
@@ -16,6 +20,9 @@ BUDGET = 32
 TRUTH = "/tmp/cockpit/truth.json"
 PAGE_COUNT = 5
 HEADING_BYTE_TOLERANCE = 64
+T9_SEEDS = tuple(range(10))
+T9_BUDGET = 60
+T9_SWITCH = "deep_freeze"
 
 
 def reset(name, *args):
@@ -130,5 +137,94 @@ def run(name, port):
     print("PASS ordered probe inputs and app facts for every step")
 
 
+class _Replay:
+    def __init__(self, actions):
+        self.actions = actions
+
+    def propose(self, view, history):
+        return self.actions[len(history)]
+
+
+def _deep_freeze_trial(name, port, seed, budget=T9_BUDGET, adviser=None):
+    pid = reset(name, "--bugs", T9_SWITCH)
+    peer = int(subprocess.check_output(
+        ["qvm", "ssh", name, "cat /tmp/cockpit/peer.pid"], text=True))
+    assert peer != pid
+    with ProbeClient("127.0.0.1", port) as probe:
+        probe.hello()
+        assert probe.facts(peer)["processes"][0]["name"] == "mediasvc"
+        result = explore(probe, budget=budget, seed=seed, pid=pid, adviser=adviser)
+    assert len(result.steps) == budget
+    actions = tuple(step.action for step in result.steps)
+    hit = next((index for index, step in enumerate(result.steps, 1)
+                if any(thread["pid"] == pid and thread["tid"] == 1
+                       and thread["state"] == "STATE_REPLY" and thread["blocked_on_pid"] == peer
+                       for thread in step.facts["threads"])), None)
+    if hit is not None:
+        taps = sum(action.kind == InputKind.UP for action in actions[:hit])
+        assert taps >= 4, f"Deep freeze after only {taps} taps"
+    return hit, actions
+
+
+def adviser_wins(pairs):
+    plain_hits = sum(plain is not None for plain, _ in pairs)
+    adviser_hits = sum(adviser is not None for _, adviser in pairs)
+    common = [(plain, adviser) for plain, adviser in pairs if plain is not None and adviser is not None]
+    return adviser_hits > plain_hits and bool(common) and sum(adviser - plain for plain, adviser in common) < 0
+
+
+def score_t9(name, port, model, model_port):
+    os.environ["PLAYTEST_ADVISER_PORT"] = str(model_port)
+    print(f"Switch {T9_SWITCH}. Budget {T9_BUDGET} inputs. Seeds {T9_SEEDS}. "
+          f"Fresh app for each run. Model {model}. Local port {model_port}.", flush=True)
+    confirmed = set()
+    pairs = []
+    for seed in T9_SEEDS:
+        plain = _deep_freeze_trial(name, port, seed)
+        if seed == T9_SEEDS[0]:
+            with patch("agent.ai.HTTPConnection.request", side_effect=ConnectionRefusedError):
+                fallback = _deep_freeze_trial(name, port, seed, adviser=load_adviser(model))
+            assert fallback == plain
+            print("PASS unavailable model gives the same inputs as the plain run", flush=True)
+        adviser = load_adviser(model)
+        advised = _deep_freeze_trial(name, port, seed, adviser=adviser)
+        for hit, actions in (plain, advised):
+            if hit is not None and actions[:hit] not in confirmed:
+                prefix = actions[:hit]
+                for _ in range(3):
+                    replay_hit, _ = _deep_freeze_trial(name, port, seed, len(prefix), _Replay(prefix))
+                    assert replay_hit == hit, (seed, hit, replay_hit)
+                confirmed.add(prefix)
+        pairs.append((plain[0], advised[0]))
+        miss = f">{T9_BUDGET}"
+        print(f"Seed {seed}. Plain {plain[0] or miss}. Adviser {advised[0] or miss}. "
+              f"Replies used {adviser.replies_used}. Replies ignored {adviser.replies_ignored}.", flush=True)
+
+    plain_hits = sum(plain is not None for plain, _ in pairs)
+    adviser_hits = sum(adviser is not None for _, adviser in pairs)
+    print(f"Plain reached {plain_hits}/{len(pairs)}. Adviser reached {adviser_hits}/{len(pairs)}. "
+          f"Distinct trial paths confirmed {len(confirmed)}.")
+    common = [(plain, adviser) for plain, adviser in pairs if plain is not None and adviser is not None]
+    if common:
+        plain, adviser = zip(*common)
+        print(f"Both reached on {len(common)} seeds. Average inputs. "
+              f"Plain {sum(plain) / len(common):.2f}. Adviser {sum(adviser) / len(common):.2f}.")
+    else:
+        print("Both reached on 0 seeds. Paired average unavailable.")
+    won = adviser_wins(pairs)
+    print("PASS T9. The adviser reached more seeds and used fewer inputs on common seeds."
+          if won else "RED T9. The adviser did not meet both win conditions.")
+    return 0 if won else 1
+
+
 if __name__ == "__main__":
-    run(sys.argv[1], int(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("name")
+    parser.add_argument("port", type=int)
+    parser.add_argument("--model")
+    parser.add_argument("--model-port", type=int)
+    args = parser.parse_args()
+    if args.model is None:
+        run(args.name, args.port)
+    else:
+        sys.exit(score_t9(args.name, args.port, args.model, args.model_port))

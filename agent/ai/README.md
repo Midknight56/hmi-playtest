@@ -16,4 +16,4 @@ bash scripts/build.sh
 bash tests/target/T9.sh l4-sol-c-4
 ```
 
-T9 first checks the freeze on three fresh replays. It then resets the cockpit before each trial. Both runs use `deep_freeze`, the same seed and a budget of 24 inputs for each of five seeds. The adviser keeps its model seed and temperature fixed at zero. A tap uses two inputs. T9 counts up to the first recorded block on the media process. It repeats each distinct path found by the explorer three times from a fresh reset. A result above 24 means the run did not reach the freeze within its budget.
+T9 first checks the freeze on three fresh replays. It then resets the cockpit before each trial. Both runs use `deep_freeze`, the same seed and a budget of 60 inputs for each of five seeds. The adviser keeps its model seed and temperature fixed at zero. A tap uses two inputs. T9 counts up to the first recorded block on the media process. It repeats each distinct path found by the explorer three times from a fresh reset. A result above 60 means the run did not reach the freeze within its budget.

@@ -111,6 +111,8 @@ def run(name, port):
             visits.append(page_name(step.after.frame, headings))
         except AssertionError as error:
             raise AssertionError(f"{step.action} after visits {visits}") from error
+    first_visits = {name: visits.index(name) for name in headings if name in visits}
+    assert set(first_visits) == set(headings), first_visits
     screen_changes = [first for first, second in zip(visits, visits[1:]) if first != second]
     screen_changes.append(visits[-1])
     assert set(screen_changes) == set(headings), screen_changes
@@ -123,6 +125,7 @@ def run(name, port):
         unchanged += down.before.key == up.after.key
     assert unchanged > 0, "Expected a completed tap with no effect"
     print(f"PASS T6: {len(headings)} cockpit pages, {BUDGET} inputs, seed {SEED}")
+    print(f"Inputs to all {len(headings)} pages: {max(first_visits.values())}")
     print(f"PASS repeated visits and {unchanged} taps with no visible effect")
     print("PASS ordered probe inputs and app facts for every step")
 

@@ -1,0 +1,20 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+____________________ test_report_cards_replay_facts_and_map ____________________
+tests/host/test_report.py:87: in test_report_cards_replay_facts_and_map
+    report = write_report(screens, findings, tmp_path / "report")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+agent/report/__init__.py:21: in write_report
+    raise NotImplementedError
+E   NotImplementedError
+______________________________ test_report_empty _______________________________
+tests/host/test_report.py:134: in test_report_empty
+    report = write_report(ScreenMap(), [], tmp_path)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+agent/report/__init__.py:21: in write_report
+    raise NotImplementedError
+E   NotImplementedError
+=========================== short test summary info ============================
+FAILED tests/host/test_report.py::test_report_cards_replay_facts_and_map - No...
+FAILED tests/host/test_report.py::test_report_empty - NotImplementedError
+2 failed in 1.30s

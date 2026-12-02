@@ -1,0 +1,2 @@
+Offline file opened after moving its folder. Three clips loaded and the first animated.
+Test link opened its source. Screen link worked. No overflow at 1280 or 390 pixels.

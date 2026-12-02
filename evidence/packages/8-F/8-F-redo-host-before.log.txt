@@ -1,0 +1,120 @@
+.F...FF.                                                            [100%]
+=================================== FAILURES ===================================
+______________ OracleTest.test_delay_can_repaint_the_same_pixels _______________
+
+self = <test_oracles.OracleTest testMethod=test_delay_can_repaint_the_same_pixels>
+
+    def test_delay_can_repaint_the_same_pixels(self):
+        same_screen = View(START.key, Frame(3, 1, 1, ()), ())
+>       bug, = BugOracle(PID).check(tap(same_screen, 1200))
+        ^^^^
+E       ValueError: not enough values to unpack (expected 1, got 0)
+
+tests/host/test_oracles.py:85: ValueError
+_ DrawnFrameTest.test_checks_the_starting_screen_even_when_the_first_action_leaves_it _
+
+self = <test_oracles.DrawnFrameTest testMethod=test_checks_the_starting_screen_even_when_the_first_action_leaves_it>
+
+    def test_checks_the_starting_screen_even_when_the_first_action_leaves_it(self):
+        start, end = drawn_view("low_contrast"), drawn_view(frame_id=11)
+        step = Step(start, Action(InputKind.POINTER), end, facts(), 0)
+>       bug, = BugOracle(PID).check((step,))
+        ^^^^
+E       ValueError: not enough values to unpack (expected 1, got 0)
+
+tests/host/test_oracles.py:130: ValueError
+_ DrawnFrameTest.test_dead_button_needs_a_distinct_responding_button_on_its_screen _
+
+self = <test_oracles.DrawnFrameTest testMethod=test_dead_button_needs_a_distinct_responding_button_on_its_screen>
+
+    def test_dead_button_needs_a_distinct_responding_button_on_its_screen(self):
+        start, end = drawn_view(), drawn_view(frame_id=11, state=True)
+        first = (Action(InputKind.DOWN, 150, 130), Action(InputKind.UP, 150, 130))
+        peer = (Action(InputKind.DOWN, 390, 150), Action(InputKind.UP, 390, 150))
+        down = Step(start, first[0], start, facts(), 0)
+        up = Step(start, first[1], start, facts(), 40)
+        peer_down = Step(start, peer[0], start, facts(), 0)
+        peer_up = Step(start, peer[1], end, facts(), 40)
+        self.assertEqual(findings(BugOracle(PID), (down, up)), [])
+>       bug, = findings(BugOracle(PID), (down, up, peer_down, peer_up))
+        ^^^^
+E       ValueError: not enough values to unpack (expected 1, got 0)
+
+tests/host/test_oracles.py:143: ValueError
+_ DrawnFrameTest.test_each_visual_rule_on_a_different_layout (defect='low_contrast') _
+
+self = <test_oracles.DrawnFrameTest testMethod=test_each_visual_rule_on_a_different_layout>
+
+    def test_each_visual_rule_on_a_different_layout(self):
+        for defect in ("low_contrast", "overlap", "cut_text", "edge", ""):
+            with self.subTest(defect=defect):
+                view = drawn_view(defect)
+                step = Step(view, Action(InputKind.POINTER), view, facts(), 0)
+                expected = ({("cut_text" if defect == "edge" else defect, view.key)}
+                            if defect else set())
+>               self.assertEqual({(bug.kind, bug.screen) for bug in BugOracle(PID).check((step,))},
+                                 expected)
+E               AssertionError: Items in the second set but not the first:
+E               ('low_contrast', 'ba7e221f2165826fc34cc093be9af121')
+
+tests/host/test_oracles.py:124: AssertionError
+_ DrawnFrameTest.test_each_visual_rule_on_a_different_layout (defect='overlap') _
+
+self = <test_oracles.DrawnFrameTest testMethod=test_each_visual_rule_on_a_different_layout>
+
+    def test_each_visual_rule_on_a_different_layout(self):
+        for defect in ("low_contrast", "overlap", "cut_text", "edge", ""):
+            with self.subTest(defect=defect):
+                view = drawn_view(defect)
+                step = Step(view, Action(InputKind.POINTER), view, facts(), 0)
+                expected = ({("cut_text" if defect == "edge" else defect, view.key)}
+                            if defect else set())
+>               self.assertEqual({(bug.kind, bug.screen) for bug in BugOracle(PID).check((step,))},
+                                 expected)
+E               AssertionError: Items in the second set but not the first:
+E               ('overlap', '7c27ddbc3618ee4ec2541692c1b14a48')
+
+tests/host/test_oracles.py:124: AssertionError
+_ DrawnFrameTest.test_each_visual_rule_on_a_different_layout (defect='cut_text') _
+
+self = <test_oracles.DrawnFrameTest testMethod=test_each_visual_rule_on_a_different_layout>
+
+    def test_each_visual_rule_on_a_different_layout(self):
+        for defect in ("low_contrast", "overlap", "cut_text", "edge", ""):
+            with self.subTest(defect=defect):
+                view = drawn_view(defect)
+                step = Step(view, Action(InputKind.POINTER), view, facts(), 0)
+                expected = ({("cut_text" if defect == "edge" else defect, view.key)}
+                            if defect else set())
+>               self.assertEqual({(bug.kind, bug.screen) for bug in BugOracle(PID).check((step,))},
+                                 expected)
+E               AssertionError: Items in the second set but not the first:
+E               ('cut_text', '9c20181258a7f75ccc89a2657cb651ad')
+
+tests/host/test_oracles.py:124: AssertionError
+__ DrawnFrameTest.test_each_visual_rule_on_a_different_layout (defect='edge') __
+
+self = <test_oracles.DrawnFrameTest testMethod=test_each_visual_rule_on_a_different_layout>
+
+    def test_each_visual_rule_on_a_different_layout(self):
+        for defect in ("low_contrast", "overlap", "cut_text", "edge", ""):
+            with self.subTest(defect=defect):
+                view = drawn_view(defect)
+                step = Step(view, Action(InputKind.POINTER), view, facts(), 0)
+                expected = ({("cut_text" if defect == "edge" else defect, view.key)}
+                            if defect else set())
+>               self.assertEqual({(bug.kind, bug.screen) for bug in BugOracle(PID).check((step,))},
+                                 expected)
+E               AssertionError: Items in the second set but not the first:
+E               ('cut_text', '9bb039ec01c80b4f4367827e16fe8626')
+
+tests/host/test_oracles.py:124: AssertionError
+=========================== short test summary info ============================
+FAILED tests/host/test_oracles.py::OracleTest::test_delay_can_repaint_the_same_pixels
+FAILED tests/host/test_oracles.py::DrawnFrameTest::test_checks_the_starting_screen_even_when_the_first_action_leaves_it
+FAILED tests/host/test_oracles.py::DrawnFrameTest::test_dead_button_needs_a_distinct_responding_button_on_its_screen
+SUBFAILED(defect='low_contrast') tests/host/test_oracles.py::DrawnFrameTest::test_each_visual_rule_on_a_different_layout
+SUBFAILED(defect='overlap') tests/host/test_oracles.py::DrawnFrameTest::test_each_visual_rule_on_a_different_layout
+SUBFAILED(defect='cut_text') tests/host/test_oracles.py::DrawnFrameTest::test_each_visual_rule_on_a_different_layout
+SUBFAILED(defect='edge') tests/host/test_oracles.py::DrawnFrameTest::test_each_visual_rule_on_a_different_layout
+7 failed, 5 passed, 1 subtests passed in 1.81s

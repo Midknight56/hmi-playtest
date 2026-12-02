@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run exploration, replay and report writing for one running app."""
+import re
 import subprocess
 from collections import deque
 from dataclasses import replace
@@ -67,10 +68,24 @@ def _reset_app(command, machine, port, app, previous_pid):
     return reset
 
 
+def _same_bug(bug: Bug) -> tuple[str, str]:
+    # One cause seen on two states of a screen gives the same message with other numbers.
+    return bug.kind, re.sub(r"\d+(\.\d+)?", "#", bug.summary)
+
+
+def _distinct(bugs) -> list[Bug]:
+    best = {}
+    for bug in bugs:
+        key = _same_bug(bug)
+        if key not in best or len(bug.actions) < len(best[key].actions):
+            best[key] = bug
+    return list(best.values())
+
+
 def _candidates(screens: ScreenMap, pid: int) -> list[Bug]:
     oracle = BugOracle(pid)
     steps = tuple(screens.steps)
-    return [bug for end in range(1, len(steps) + 1) for bug in oracle.check(steps[:end])]
+    return _distinct(bug for end in range(1, len(steps) + 1) for bug in oracle.check(steps[:end]))
 
 
 def _reduce(candidate, replay):
@@ -195,6 +210,8 @@ def run(*, machine: str, port: int, app: str, budget: int, out: Path,
                 continue
             limited += capped
             findings.append((candidate, bug))
+        kept = {id(bug) for bug in _distinct(bug for _, bug in findings)}
+        findings = [(observed, bug) for observed, bug in findings if id(bug) in kept]
     except PROBE_ERRORS as error:
         raise SetupError(f"The probe connection was lost during replay ({machine!r}).") from error
 

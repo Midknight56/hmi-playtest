@@ -174,3 +174,15 @@ def test_command_reports_restart_failure(target, tmp_path):
     assert result.returncode == 2
     assert "restart command exited with status 7" in result.stderr
     assert len(result.stderr.splitlines()) == 1
+
+
+def test_one_cause_on_two_screen_states_is_one_finding():
+    from agent.oracles import Bug
+    from agent.probe_client import Action
+    from agent.run import _distinct
+
+    tap = Action(InputKind.POINTER, 10, 10)
+    long = Bug("freeze", "screen-a", "Go froze the screen for 2.203 s. Blocked on peer.", (tap,) * 6, {})
+    short = Bug("freeze", "screen-b", "Go froze the screen for 2.204 s. Blocked on peer.", (tap,) * 3, {})
+    other = Bug("freeze", "screen-b", "Stop froze the screen for 2.2 s. Blocked on peer.", (tap,) * 4, {})
+    assert _distinct([long, short, other]) == [short, other]

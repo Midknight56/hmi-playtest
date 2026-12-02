@@ -1,0 +1,8 @@
+# First checks, entry 8 (summary; details in `evidence/first-checks/`)
+
+| # | Check | Result | What it changes |
+| --- | --- | --- | --- |
+| C1 | Touch injection on the virtual display | running | |
+| C2 | Toolkit that draws on the virtual display | PASS with plain Screen buffers (buttons and text drawn). GTK drew too. Qt 6 gave no frame (display error 3008). | The sample app uses plain Screen buffers and our own small widget code. |
+| C3 | Thread state: who blocks the UI thread | running | |
+| C4 | Local vision model lists the buttons | PARTIAL. Qwen3 VL 2B (Apache 2.0) through Ollama found 6 of 6 buttons with the right labels and boxes. First reply 19.77 s (model load); warm replies 0.65 to 0.74 s. Plain picture analysis found 6 of 6 in 0.87 s. | Plan fallback taken: plain picture analysis is the default. The model is optional (8-I), loaded once at start so later asks are under 1 s. |

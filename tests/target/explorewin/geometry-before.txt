@@ -1,0 +1,15 @@
+test_perception_finds_large_buttons_and_excludes_a_wide_panel (test_explorer.ExplorerTest.test_perception_finds_large_buttons_and_excludes_a_wide_panel) ... FAIL
+
+======================================================================
+FAIL: test_perception_finds_large_buttons_and_excludes_a_wide_panel (test_explorer.ExplorerTest.test_perception_finds_large_buttons_and_excludes_a_wide_panel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-8-E/tests/host/test_explorer.py", line 138, in test_perception_finds_large_buttons_and_excludes_a_wide_panel
+    self.assertEqual(len(widgets), len(buttons))
+AssertionError: 0 != 6
+
+----------------------------------------------------------------------
+Ran 1 test in 0.070s
+
+FAILED (failures=1)
+Exit code 1

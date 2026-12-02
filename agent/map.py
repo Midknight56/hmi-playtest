@@ -24,4 +24,6 @@ class ScreenMap:
 
     def record(self, step: Step) -> None:
         """Index both views and append this transition in observation order."""
-        raise NotImplementedError
+        self.views.setdefault(step.before.key, step.before)
+        self.views.setdefault(step.after.key, step.after)
+        self.steps.append(step)

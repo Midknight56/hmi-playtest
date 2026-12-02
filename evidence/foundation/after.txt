@@ -5,5 +5,5 @@ PASS header, limits and frame fixture
 Windows, py -3.12 -m pytest -q tests/host
 11 passed in 0.02s
 
-Fresh machine, scripts/gate.sh helper-lane4-1
+Fresh machine, scripts/gate.sh hmi-test-1
 PASS frame 1280 x 768, DOWN 31 47, UP 31 47

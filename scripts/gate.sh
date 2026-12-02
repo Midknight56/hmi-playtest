@@ -30,6 +30,7 @@ fi
 gate_begin "HMI Playtest Agent"
 python=${PYTHON:-python3}
 if [[ -z ${PYTHON:-} && -x build/venv/bin/python ]]; then python=build/venv/bin/python; fi
+case $python in */*) python="$(cd "$(dirname "$python")" && pwd)/$(basename "$python")" ;; esac
 export PYTHON=$python
 if [[ $python == build/venv/bin/python ]] && ! "$python" -c 'import rapidocr_onnxruntime' 2>/dev/null; then
     "$python" -m pip install -q ".[test]" || { echo 'Gate stopped: Python requirements did not install' >&2; exit 2; }

@@ -1,5 +1,66 @@
 # HMI Playtest Agent
 
-The planned tester explores a touch screen app, uses QNX facts to explain what happened and writes a replay test for each confirmed bug.
+An automatic tester for touch screen apps on QNX 8.0. Nobody writes the tests. It explores the app by itself, tells why the screen went wrong from QNX's own process facts, and writes a test for each bug it confirms.
 
-The foundation captures the virtual display and sends a tap to our test window. Run [the build and tests](BUILD.md). See [the design](DESIGN.md) for the remaining work.
+Screen test tools give a script eyes and hands, and a person still writes every script. This agent writes no script up front. It finds the bug, proves it 3 times out of 3, cuts the steps down, and hands back a report and a test that fails until the bug is fixed.
+
+## Judging criteria at a glance
+
+**Technological Implementation.** A native probe runs on the QNX guest. It reads the Screen display, sends touch input, and reads process facts with `devctl` on `/proc` (thread states, the process a thread is blocked on, memory maps), crash notices and the app's log. One socket carries all of it, and a resource manager serves the same probe at `/dev/playprobe`. In 1,000 tap pairs the touch landed with a largest error of 0 pixels. The host explores, checks every screen with plain code rules, replays each candidate 3 times on a fresh app, and shortens the steps. The full gate passed 10 of 11 rows on a fresh guest; the 11th row is a claim we do not make (see Honest limits). Check it: [probe facts](probe/qnx/procfs.c), [touch input](probe/qnx/inject.c), [1,000 taps](evidence/packages/8-B-T3.txt), [gate table](evidence/gate/gate-2026-12-02.md).
+
+**Design.** One command runs the whole test and writes one page. Each bug gets one line in plain words, a before and after picture, replay steps named by the button text ("Tap Climate", "Tap Defrost"), the QNX evidence folded under Details, a clip and the generated test. The planted freeze went from 15 steps to 2. On the clean app the same command writes an empty report and exits 0. Check it: [freeze report](evidence/packages/8-K/T10-freeze.png), [clean report](evidence/packages/8-K/T10-clean.png), [run log](evidence/packages/8-K/T10-run.txt).
+
+**Potential Impact.** Car cockpits and medical devices run touch screens on QNX, and their screens are tested by people who write and keep up scripts by hand. A freeze or a dead button found late costs a release. This agent gives a test engineer a bug list with the cause, not only a failed script. It works because QNX tells us exactly which thread waits on which process: our report says "Defrost froze the screen for 2.203 s. The UI thread was blocked on mediasvc." A pixel tool cannot write the second sentence. Check it: [freeze report](evidence/packages/8-K/T10-freeze.png).
+
+**Innovation & AI Creativity.** A text reading model finds every button and label on the screen, so the agent needs no knowledge of the app. The bug rules are general: crash, freeze, dead button, cut text, overlap, slow response, memory growth and low contrast. On our sample cockpit with 8 planted bugs, it found 8 of 8, with 0 false alarms on the clean app, and each of the 8 generated tests fails with the bug on and passes with it off. It reached all 5 screens in 10 inputs. Check it: [8 of 8 found](evidence/packages/8-F/8-F-redo-target-final.log.txt), [8 generated tests](evidence/packages/8-G/T8-run.txt), [5 screens in 10 inputs](tests/target/explorewin/8-I2-t6-after.txt).
+
+## In short
+
+You point the agent at a touch screen app on a QNX 8.0 machine. It taps through the app, watches the screen and the QNX process facts, and confirms each bug by replaying it 3 times. You get a report page with the cause of each bug and a test you can keep. On our sample cockpit it found all 8 planted bugs and raised no false alarm on the clean app.
+
+## Run it
+
+Ubuntu 24.04 in WSL, Python 3.12, the QNX SDP 8.0 kit for x86_64, and the QNX 8.0 quick start image for QEMU. Full steps: [BUILD.md](BUILD.md).
+
+```bash
+source ~/qnx800/qnxsdp-env.sh
+export QVM_IMG=/path/to/quickstart/output
+scripts/build.sh
+scripts/gate.sh playtest-check
+```
+
+The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. It takes about 30 minutes.
+
+To test one app with one command:
+
+```bash
+build/venv/bin/python -m agent run --machine playtest-1 --app "<command that starts the app>" --budget 60 --out build/report
+```
+
+It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails.
+
+## Check it
+
+| Claim | Where to look |
+| --- | --- |
+| Touch lands within 0 pixels in 1,000 tap pairs | `evidence/packages/8-B-T3.txt` |
+| 8 of 8 planted bugs found, 0 false alarms | `evidence/packages/8-F/8-F-redo-target-final.log.txt` |
+| 8 generated tests fail with the bug on and pass with it off | `evidence/packages/8-G/T8-run.txt` |
+| All 5 screens reached in 10 inputs | `tests/target/explorewin/8-I2-t6-after.txt` |
+| Freeze cut from 15 steps to 2, with the blocked thread named | `evidence/packages/8-K/T10-freeze.png` |
+| Clean app gives an empty report | `evidence/packages/8-K/T10-clean.png` |
+| Gate: 10 of 11 rows green, the 11th not claimed | `evidence/gate/gate-2026-12-02.md` |
+
+## Honest limits
+
+- The bugs it found are planted in our own sample cockpit and our own sample media service. We tested only our own apps.
+- It runs on QNX 8.0 in QEMU on x86_64. We have not run it on a real cockpit or on an ARM board.
+- An optional local language model can suggest the next tap. In our test it did not help: on 10 tries at a deep bug, the plain explorer reached it 1 time and the model 0 times. It is off by default and we make no claim for it. Check it: [model test](tests/target/explorewin/8-I3-t9-after.txt).
+- The screen map in the report lists one screen more than once when only its status text changed.
+- The probe runs as root on the test image, to open the display and input contexts.
+
+Sources: [RapidOCR](https://github.com/RapidAI/RapidOCR) · [Qwen3 4B Instruct 2507 model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) · [GTK 4](https://gitlab.gnome.org/GNOME/gtk)
+
+## Licence
+
+Apache 2.0. See [LICENSE](LICENSE).

@@ -1,0 +1,17 @@
+PASS home | Ready for departure
+PASS Start flight | flight | Flight ready
+PASS Arm | flight | Flight armed
+PASS Hold | flight | Flight on hold
+PASS Land | flight | Flight landed
+PASS Route | route | Waypoint Alpha
+PASS Next waypoint | route | Waypoint Bravo
+PASS Reset route | route | Waypoint Alpha
+PASS Systems | systems | Checks ready
+PASS Run check | systems | Checks clear
+PASS Sample memory | systems | Sample recorded
+PASS Alerts | alerts | Alert pending
+PASS Acknowledge | alerts | Alerts cleared
+PASS Restore alerts | alerts | Alert pending
+PASS Home | home | Ready for departure
+PASS Flight | flight | Flight landed
+PASS T5: 5 screens, 15 tour taps, 1 fresh replay tap, all switches off

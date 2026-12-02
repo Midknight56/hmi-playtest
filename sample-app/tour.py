@@ -1,0 +1,151 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Score the clean cockpit tour and verify a fresh replay on the same guest."""
+import argparse
+import json
+import subprocess
+import time
+from pathlib import Path
+
+from PIL import Image
+
+from agent.probe_client import Action, InputKind, ProbeClient
+
+
+APP = Path(__file__).resolve().parent
+TRUTH_PATH = "/tmp/cockpit/truth.json"
+HOME = ("home", "Cockpit overview", "Ready for departure")
+ROUTE = ("route", "Route planner")
+SYSTEMS = ("systems", "System checks")
+ALERTS = ("alerts", "Alert center")
+FLIGHT = ("flight", "Flight controls")
+STEPS = (
+    ("Start flight", *FLIGHT, "Flight ready"),
+    ("Arm", *FLIGHT, "Flight armed"),
+    ("Hold", *FLIGHT, "Flight on hold"),
+    ("Land", *FLIGHT, "Flight landed"),
+    ("Route", *ROUTE, "Waypoint Alpha"),
+    ("Next waypoint", *ROUTE, "Waypoint Bravo"),
+    ("Reset route", *ROUTE, "Waypoint Alpha"),
+    ("Systems", *SYSTEMS, "Checks ready"),
+    ("Run check", *SYSTEMS, "Checks clear"),
+    ("Sample memory", *SYSTEMS, "Sample recorded"),
+    ("Alerts", *ALERTS, "Alert pending"),
+    ("Acknowledge", *ALERTS, "Alerts cleared"),
+    ("Restore alerts", *ALERTS, "Alert pending"),
+    ("Home", *HOME),
+    ("Flight", *FLIGHT, "Flight landed"),
+)
+
+
+def reset(name):
+    return int(subprocess.check_output(
+        ["bash", str(APP / "reset.sh"), name, "--truth"], text=True
+    ).strip())
+
+
+def truth(name):
+    result = subprocess.run(
+        ["qvm", "ssh", name, f"cat {TRUTH_PATH}"],
+        capture_output=True, text=True, check=False,
+    )
+    return json.loads(result.stdout) if result.returncode == 0 else {}
+
+
+def frame_image(probe):
+    frame = probe.get_frame()
+    image = Image.new("RGBA", (frame.width, frame.height))
+    for tile in frame.tiles:
+        pixels = Image.frombytes("RGBA", (tile.width, tile.height), tile.pixels)
+        image.paste(pixels, (tile.x, tile.y))
+    return image.convert("RGB")
+
+
+def crop(image, control):
+    x, y, w, h = control["box"]
+    assert 0 <= x < x + w <= image.width and 0 <= y < y + h <= image.height, control
+    # Discard the border, whose bright pixels do not show that the label painted.
+    return image.crop((x + 5, y + 5, x + w - 5, y + h - 5))
+
+
+def visible_ink(region):
+    return sum(min(pixel) >= 182 for pixel in region.getdata()) >= 18
+
+
+def visible_state(name, probe, expected, prior=None):
+    screen, title, status = expected
+    seen = {}
+    reason = "app state absent"
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        seen = truth(name)
+        if seen.get("screen") == screen and seen.get("status") == status:
+            assert seen["bugs"] == [], seen["bugs"]
+            controls = {item["text"]: item for item in seen["controls"]}
+            assert controls[title]["role"] == "heading", controls
+            assert controls[status]["role"] == "status", controls
+            image = frame_image(probe)
+            title_pixels = crop(image, controls[title])
+            status_pixels = crop(image, controls[status])
+            reason = "missing bright label pixels"
+            if visible_ink(title_pixels) and visible_ink(status_pixels):
+                if prior is None or (title_pixels.tobytes(), status_pixels.tobytes()) != prior:
+                    return controls, image, (title_pixels.tobytes(), status_pixels.tobytes())
+                reason = "heading and status pixels did not change"
+        time.sleep(0.05)
+    raise AssertionError(f"Expected {expected}, got {seen}. {reason}")
+
+
+def tap(probe, control):
+    assert control["role"] == "button", control
+    x, y, w, h = control["box"]
+    for kind in (InputKind.DOWN, InputKind.UP):
+        probe.inject(Action(kind, x + w // 2, y + h // 2))
+
+
+def run(name, port, frame_dir=None):
+    if frame_dir:
+        frame_dir.mkdir(parents=True, exist_ok=True)
+    first_pid = reset(name)
+    with ProbeClient("127.0.0.1", port) as probe:
+        probe.hello()
+        controls, image, prior = visible_state(name, probe, HOME)
+        first_frame = image.tobytes()
+        if frame_dir:
+            image.save(frame_dir / "home.png")
+        print("PASS home | Ready for departure")
+        for action, screen, title, status in STEPS:
+            button = controls[action]
+            assert visible_ink(crop(image, button)), button
+            tap(probe, button)
+            controls, image, prior = visible_state(name, probe, (screen, title, status), prior)
+            if frame_dir and not (frame_dir / f"{screen}.png").exists():
+                image.save(frame_dir / f"{screen}.png")
+            print(f"PASS {action} | {screen} | {status}")
+
+    second_pid = reset(name)
+    assert second_pid != first_pid, "Reset reused the same process"
+    stopped = subprocess.run(["qvm", "ssh", name, f"kill -0 {first_pid} 2>/dev/null"],
+                             capture_output=True, check=False)
+    assert stopped.returncode == 1, f"Reset left process {first_pid} running"
+    with ProbeClient("127.0.0.1", port) as probe:
+        controls, _, _ = visible_state(name, probe, HOME)
+        # Wait for the full start view to settle and match the first launch.
+        for _ in range(20):
+            image = frame_image(probe)
+            if image.tobytes() == first_frame:
+                break
+            time.sleep(0.05)
+        else:
+            raise AssertionError("Reset changed the start frame")
+        tap(probe, controls["Flight"])
+        visible_state(name, probe, (*FLIGHT, "Flight ready"))
+    print(f"PASS T5: 5 screens, {len(STEPS)} tour taps, 1 fresh replay tap, all switches off")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("name")
+    parser.add_argument("port", type=int)
+    parser.add_argument("--frames", type=Path)
+    args = parser.parse_args()
+    run(args.name, args.port, args.frames)

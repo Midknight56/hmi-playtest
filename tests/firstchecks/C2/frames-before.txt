@@ -1,0 +1,6 @@
+PASS: gtk frame shows three blue buttons and four text regions
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/hmi-playtest-fc-c2/tests/firstchecks/C2/check-frames.py", line 13, in <module>
+    assert button_fill[2] > button_fill[1] > button_fill[0], (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('plain', 122, 'expected blue button, got (112, 76, 29)')

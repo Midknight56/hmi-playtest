@@ -1,0 +1,11 @@
+
+(gtk:3989533): Gdk-WARNING **: 15:46:47.479: ../gdk/qnxscreen/gdkdisplay-qnxscreen.c:358GDK_QNXSCREEN: TODO: We are only using the first monitor, need to support multiple
+DRAWING display=GdkQnxScreenDisplay renderer=GskCairoRenderer
+WIDGET label 48 48 544 48 Flight controls
+WIDGET button 48 112 544 52 Arm
+WIDGET button 48 180 544 52 Hold
+WIDGET button 48 248 544 52 Reset
+STARTUP_MS 160.244
+READY gtk
+as_stats.rss=0x40a4 (64.640MB)
+saved evidence/first-checks/C2-gtk.png

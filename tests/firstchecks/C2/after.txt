@@ -1,0 +1,8 @@
+DRAWING buffer=RGBA8888 writer=cpu
+WIDGET label 48 48 544 44 Flight controls
+WIDGET button 48 112 544 52 Arm
+WIDGET button 48 180 544 52 Hold
+WIDGET button 48 248 544 52 Reset
+STARTUP_MS 1.304
+READY plain
+PASS: posted frame and four widget records

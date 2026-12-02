@@ -1,0 +1,2 @@
+QQnxiIntegration: failed to obtain EGL display: 3008
+No READY marker for qt

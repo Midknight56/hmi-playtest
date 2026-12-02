@@ -1,0 +1,2 @@
+PASS: gtk frame shows three blue buttons and four text regions
+PASS: plain frame shows three blue buttons and four text regions

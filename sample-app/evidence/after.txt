@@ -1,17 +1,23 @@
-PASS home | Ready for departure
-PASS Start flight | flight | Flight ready
-PASS Arm | flight | Flight armed
-PASS Hold | flight | Flight on hold
-PASS Land | flight | Flight landed
-PASS Route | route | Waypoint Alpha
-PASS Next waypoint | route | Waypoint Bravo
-PASS Reset route | route | Waypoint Alpha
-PASS Systems | systems | Checks ready
-PASS Run check | systems | Checks clear
-PASS Sample memory | systems | Sample recorded
-PASS Alerts | alerts | Alert pending
+PASS home | Ready to drive
+PASS Climate | climate | 22 C | Auto
+PASS Defrost | climate | 22 C | Defrost
+PASS Temp + | climate | 23 C | Defrost
+PASS Temp - | climate | 22 C | Defrost
+PASS Fan | climate | 22 C | Fan
+PASS Navigation | navigation | Greenwood Boulevard
+PASS Next turn | navigation | Cedar Avenue
+PASS Next turn | navigation | Harbor Street
+PASS Next turn | navigation | Greenwood Boulevard
+PASS Clear route | navigation | Route cleared
+PASS Next turn | navigation | Greenwood Boulevard
+PASS Media | media | Daybreak | Paused
+PASS Play or pause | media | Daybreak | Playing
+PASS Next track | media | City Lights | Playing
+PASS Load cover art | media | City Lights | Playing | Cover loaded 1
+PASS Play or pause | media | City Lights | Paused | Cover loaded 1
+PASS Alerts | alerts | Low tyre pressure
 PASS Acknowledge | alerts | Alerts cleared
-PASS Restore alerts | alerts | Alert pending
-PASS Home | home | Ready for departure
-PASS Flight | flight | Flight landed
-PASS T5: 5 screens, 15 tour taps, 1 fresh replay tap, all switches off
+PASS Restore alerts | alerts | Low tyre pressure
+PASS Home | home | Ready to drive
+PASS Climate | climate | 22 C | Fan
+PASS T5: 5 screens, 21 tour taps, 1 fresh replay tap, all switches off

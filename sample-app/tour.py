@@ -13,33 +13,44 @@ from agent.probe_client import Action, InputKind, ProbeClient
 
 APP = Path(__file__).resolve().parent
 TRUTH_PATH = "/tmp/cockpit/truth.json"
-HOME = ("home", "Cockpit overview", "Ready for departure")
-ROUTE = ("route", "Route planner")
-SYSTEMS = ("systems", "System checks")
-ALERTS = ("alerts", "Alert center")
-FLIGHT = ("flight", "Flight controls")
+HOME = ("home", "Drive", "Ready to drive")
+CLIMATE = ("climate", "Climate")
+NAVIGATION = ("navigation", "Navigation")
+MEDIA = ("media", "Media")
+ALERTS = ("alerts", "Alerts")
+CLIMATE_READY = "22 C | Auto"
+STREETS = ("Greenwood Boulevard", "Cedar Avenue", "Harbor Street")
+TRACKS = ("Daybreak", "City Lights", "Night Drive")
+TYRE_ALERT = "Low tyre pressure"
+TAB_LABELS = ("Home", "Climate", "Navigation", "Media", "Alerts")
 STEPS = (
-    ("Start flight", *FLIGHT, "Flight ready"),
-    ("Arm", *FLIGHT, "Flight armed"),
-    ("Hold", *FLIGHT, "Flight on hold"),
-    ("Land", *FLIGHT, "Flight landed"),
-    ("Route", *ROUTE, "Waypoint Alpha"),
-    ("Next waypoint", *ROUTE, "Waypoint Bravo"),
-    ("Reset route", *ROUTE, "Waypoint Alpha"),
-    ("Systems", *SYSTEMS, "Checks ready"),
-    ("Run check", *SYSTEMS, "Checks clear"),
-    ("Sample memory", *SYSTEMS, "Sample recorded"),
-    ("Alerts", *ALERTS, "Alert pending"),
+    ("Climate", *CLIMATE, CLIMATE_READY),
+    ("Defrost", *CLIMATE, "22 C | Defrost"),
+    ("Temp +", *CLIMATE, "23 C | Defrost"),
+    ("Temp -", *CLIMATE, "22 C | Defrost"),
+    ("Fan", *CLIMATE, "22 C | Fan"),
+    ("Navigation", *NAVIGATION, STREETS[0]),
+    ("Next turn", *NAVIGATION, STREETS[1]),
+    ("Next turn", *NAVIGATION, STREETS[2]),
+    ("Next turn", *NAVIGATION, STREETS[0]),
+    ("Clear route", *NAVIGATION, "Route cleared"),
+    ("Next turn", *NAVIGATION, STREETS[0]),
+    ("Media", *MEDIA, f"{TRACKS[0]} | Paused"),
+    ("Play or pause", *MEDIA, f"{TRACKS[0]} | Playing"),
+    ("Next track", *MEDIA, f"{TRACKS[1]} | Playing"),
+    ("Load cover art", *MEDIA, f"{TRACKS[1]} | Playing | Cover loaded 1"),
+    ("Play or pause", *MEDIA, f"{TRACKS[1]} | Paused | Cover loaded 1"),
+    ("Alerts", *ALERTS, TYRE_ALERT),
     ("Acknowledge", *ALERTS, "Alerts cleared"),
-    ("Restore alerts", *ALERTS, "Alert pending"),
+    ("Restore alerts", *ALERTS, TYRE_ALERT),
     ("Home", *HOME),
-    ("Flight", *FLIGHT, "Flight landed"),
+    ("Climate", *CLIMATE, "22 C | Fan"),
 )
 
 
-def reset(name):
+def reset(name, *options):
     return int(subprocess.check_output(
-        ["bash", str(APP / "reset.sh"), name, "--truth"], text=True
+        ["bash", str(APP / "reset.sh"), name, *options], text=True
     ).strip())
 
 
@@ -80,12 +91,20 @@ def visible_state(name, probe, expected, prior=None):
         seen = truth(name)
         if seen.get("screen") == screen and seen.get("status") == status:
             assert seen["bugs"] == [], seen["bugs"]
-            controls = {item["text"]: item for item in seen["controls"]}
-            assert controls[title]["role"] == "heading", controls
-            assert controls[status]["role"] == "status", controls
+            labels = {item["role"]: item for item in seen["controls"] if item["role"] != "button"}
+            controls = {item["text"]: item for item in seen["controls"] if item["role"] == "button"}
+            assert labels["heading"]["text"] == title, labels
+            assert labels["status"]["text"] == status, labels
             image = frame_image(probe)
-            title_pixels = crop(image, controls[title])
-            status_pixels = crop(image, controls[status])
+            tabs = seen["controls"][:len(TAB_LABELS)]
+            assert tuple(tab["text"] for tab in tabs) == TAB_LABELS, tabs
+            for tab in tabs:
+                assert tab["role"] == "button" and visible_ink(crop(image, tab)), tab
+                assert tab["box"][3] >= 88, tab
+            for control in controls.values():
+                assert control["box"][3] >= 88, control
+            title_pixels = crop(image, labels["heading"])
+            status_pixels = crop(image, labels["status"])
             reason = "missing bright label pixels"
             if visible_ink(title_pixels) and visible_ink(status_pixels):
                 if prior is None or (title_pixels.tobytes(), status_pixels.tobytes()) != prior:
@@ -103,26 +122,29 @@ def tap(probe, control):
 
 
 def run(name, port, frame_dir=None):
+    captured = {"home"}
     if frame_dir:
         frame_dir.mkdir(parents=True, exist_ok=True)
-    first_pid = reset(name)
+    first_pid = reset(name, "--truth")
     with ProbeClient("127.0.0.1", port) as probe:
         probe.hello()
         controls, image, prior = visible_state(name, probe, HOME)
         first_frame = image.tobytes()
         if frame_dir:
             image.save(frame_dir / "home.png")
-        print("PASS home | Ready for departure")
+        assert controls["Climate"]["box"][1] > 200, "Home needs a Climate action below the tabs"
+        print("PASS home | Ready to drive")
         for action, screen, title, status in STEPS:
             button = controls[action]
             assert visible_ink(crop(image, button)), button
             tap(probe, button)
             controls, image, prior = visible_state(name, probe, (screen, title, status), prior)
-            if frame_dir and not (frame_dir / f"{screen}.png").exists():
+            if frame_dir and screen not in captured:
                 image.save(frame_dir / f"{screen}.png")
+                captured.add(screen)
             print(f"PASS {action} | {screen} | {status}")
 
-    second_pid = reset(name)
+    second_pid = reset(name, "--truth")
     assert second_pid != first_pid, "Reset reused the same process"
     stopped = subprocess.run(["qvm", "ssh", name, f"kill -0 {first_pid} 2>/dev/null"],
                              capture_output=True, check=False)
@@ -137,8 +159,8 @@ def run(name, port, frame_dir=None):
             time.sleep(0.05)
         else:
             raise AssertionError("Reset changed the start frame")
-        tap(probe, controls["Flight"])
-        visible_state(name, probe, (*FLIGHT, "Flight ready"))
+        tap(probe, controls["Climate"])
+        visible_state(name, probe, (*CLIMATE, CLIMATE_READY))
     print(f"PASS T5: 5 screens, {len(STEPS)} tour taps, 1 fresh replay tap, all switches off")
 
 

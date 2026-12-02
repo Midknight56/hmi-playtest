@@ -10,9 +10,11 @@
 #include <unistd.h>
 
 enum { WIDTH = 1280, HEIGHT = 768, MAX_CONTROLS = 12 };
-enum { PAGE_HOME, PAGE_FLIGHT, PAGE_ROUTE, PAGE_SYSTEMS, PAGE_ALERTS, PAGE_COUNT };
-enum { ARM = PAGE_COUNT, HOLD, LAND, NEXT, RESET_ROUTE, RUN_CHECK, SAMPLE,
-       ACK, RESTORE };
+enum { PAGE_HOME, PAGE_CLIMATE, PAGE_NAVIGATION, PAGE_MEDIA, PAGE_ALERTS, PAGE_COUNT };
+enum { DEFROST = PAGE_COUNT, TEMP_UP, TEMP_DOWN, FAN, NEXT_TURN, CLEAR_ROUTE,
+       PLAY_PAUSE, NEXT_TRACK, LOAD_COVER, ACK, RESTORE };
+enum { AUTO_MODE, DEFROST_MODE, FAN_MODE };
+enum { TEMP_MIN = 16, TEMP_MAX = 30, TEMP_DEFAULT = 22 };
 enum { CRASH, FREEZE, DEAD_BUTTON, CUT_TEXT, OVERLAP, SLOW_RESPONSE, MEMORY_GROWTH,
        LOW_CONTRAST, BUG_COUNT };
 
@@ -27,27 +29,24 @@ typedef struct {
 } Button;
 
 typedef struct {
-    const char *id, *tab, *title, *field, *guide, *note;
-    Button actions[3];
+    const char *id, *tab, *title, *field;
+    Button actions[4];
 } Page;
 
 static const Page pages[PAGE_COUNT] = {
-    {"home", "Home", "Cockpit overview", "DEPARTURE STATUS", "Before departure",
-     "Open Flight to arm the aircraft. Check the route and review any active alerts.",
-     {{"Start flight", PAGE_FLIGHT}}},
-    {"flight", "Flight", "Flight controls", "AIRCRAFT STATE", "Flight sequence",
-     "Arm the aircraft to start the flight. Use Hold to pause or Land to end it.",
-     {{"Arm", ARM}, {"Hold", HOLD}, {"Land", LAND}}},
-    {"route", "Route", "Route planner", "CURRENT WAYPOINT", "Training route",
-     "The route visits Alpha, Bravo and Charlie. Reset route returns to Alpha.",
-     {{"Next waypoint", NEXT}, {"Reset route", RESET_ROUTE}}},
-    {"systems", "Systems", "System checks", "CHECK STATUS", "Equipment checks",
-     "Run a system check or record a memory sample for this session.",
-     {{"Run check", RUN_CHECK}, {"Sample memory", SAMPLE}}},
-    {"alerts", "Alerts", "Alert center", "ALERT STATUS", "Training alert",
-     "Review the training alert. Acknowledge it to clear the panel or restore it to repeat the drill.",
+    {"home", "Home", "Drive", "Vehicle status", {{"Climate", PAGE_CLIMATE}}},
+    {"climate", "Climate", "Climate", "Cabin temperature",
+     {{"Defrost", DEFROST}, {"Temp +", TEMP_UP}, {"Temp -", TEMP_DOWN}, {"Fan", FAN}}},
+    {"navigation", "Navigation", "Navigation", "Next street",
+     {{"Next turn", NEXT_TURN}, {"Clear route", CLEAR_ROUTE}}},
+    {"media", "Media", "Media", "Current track",
+     {{"Play or pause", PLAY_PAUSE}, {"Next track", NEXT_TRACK}, {"Load cover art", LOAD_COVER}}},
+    {"alerts", "Alerts", "Alerts", "Vehicle alerts",
      {{"Acknowledge", ACK}, {"Restore alerts", RESTORE}}},
 };
+
+static const char *const streets[] = {"Greenwood Boulevard", "Cedar Avenue", "Harbor Street"};
+static const char *const tracks[] = {"Daybreak", "City Lights", "Night Drive"};
 
 typedef struct {
     GtkWidget *widget;
@@ -57,9 +56,9 @@ typedef struct {
 typedef struct {
     GtkWidget *window, *deck, *status, *tabs[PAGE_COUNT];
     Control controls[MAX_CONTROLS];
-    unsigned count, bugs, route_timer, waypoint, samples;
-    gboolean truth, dirty, ready, alerts_clear;
-    int page, flight, system, peer_connection;
+    unsigned count, bugs, track_timer, street, track, covers;
+    gboolean truth, dirty, ready, alerts_clear, route_cleared, playing;
+    int page, temperature, climate_mode, peer_connection;
     pid_t peer_pid;
     GPtrArray *retained;
 } Cockpit;
@@ -71,21 +70,22 @@ static gboolean planted(const Cockpit *app, unsigned bug)
 
 static const char *status_text(const Cockpit *app, char *text, size_t size)
 {
-    static const char *const flight[] = {
-        "Flight ready", "Flight armed", "Flight on hold", "Flight landed"
-    };
-    static const char *const route[] = {"Waypoint Alpha", "Waypoint Bravo", "Waypoint Charlie"};
+    static const char *const modes[] = {"Auto", "Defrost", "Fan"};
     switch (app->page) {
-    case PAGE_FLIGHT: return flight[app->flight];
-    case PAGE_ROUTE: return route[app->waypoint];
-    case PAGE_SYSTEMS:
-        if (app->system == RUN_CHECK) return "Checks clear";
-        if (app->system != SAMPLE) return "Checks ready";
-        if (app->samples == 1) return "Sample recorded";
-        g_snprintf(text, size, "Samples recorded %u", app->samples);
+    case PAGE_CLIMATE:
+        g_snprintf(text, size, "%d C | %s", app->temperature, modes[app->climate_mode]);
         return text;
-    case PAGE_ALERTS: return app->alerts_clear ? "Alerts cleared" : "Alert pending";
-    default: return "Ready for departure";
+    case PAGE_NAVIGATION: return app->route_cleared ? "Route cleared" : streets[app->street];
+    case PAGE_MEDIA: {
+        const char *playback = app->playing ? "Playing" : "Paused";
+        if (app->covers)
+            g_snprintf(text, size, "%s | %s | Cover loaded %u", tracks[app->track], playback, app->covers);
+        else
+            g_snprintf(text, size, "%s | %s", tracks[app->track], playback);
+        return text;
+    }
+    case PAGE_ALERTS: return app->alerts_clear ? "Alerts cleared" : "Low tyre pressure";
+    default: return "Ready to drive";
     }
 }
 
@@ -146,50 +146,44 @@ static void show_page(Cockpit *app, int page)
 
     const Page *data = &pages[page];
     GtkWidget *root = gtk_window_get_child(GTK_WINDOW(app->window));
-    GtkWidget *deck = app->deck = place(root, gtk_fixed_new(), NULL, 0, 96, WIDTH, 560);
-    record(app, label(deck, data->title, "heading", 48, 35, 704, 60), "heading");
+    GtkWidget *deck = app->deck = place(root, gtk_fixed_new(), NULL, 0, 132, WIDTH, 580);
+    record(app, label(deck, data->title, "heading", 48, 28, 1184, 82), "heading");
 
-    GtkWidget *card = place(deck, gtk_fixed_new(), "status-card", 48, 130, 704, 143);
-    label(card, data->field, "field", 26, 20, 630, 30);
-    gboolean cut = page == PAGE_ROUTE && planted(app, CUT_TEXT);
-    app->status = label(card, "", "status", 26, 57, cut ? 155 : 630, 56);
+    GtkWidget *card = place(deck, gtk_fixed_new(), "status-card", 48, 138, 1184, 226);
+    label(card, data->field, "field", 36, 39, 1080, 36);
+    gboolean cut = page == PAGE_NAVIGATION && planted(app, CUT_TEXT);
+    app->status = label(card, "", "status", 36, 86, cut ? 214 : 1080, 88);
     if (cut) gtk_label_set_ellipsize(GTK_LABEL(app->status), PANGO_ELLIPSIZE_END);
     if (page == PAGE_ALERTS && planted(app, LOW_CONTRAST))
         gtk_widget_add_css_class(app->status, "muted");
     record(app, app->status, "status");
 
     for (unsigned i = 0; i < G_N_ELEMENTS(data->actions) && data->actions[i].text; ++i) {
-        int x = 48 + 244 * (int)i;
-        if (page == PAGE_ALERTS && i == 1 && planted(app, OVERLAP)) x = 215;
+        int x = 48 + 300 * (int)i;
+        if (page == PAGE_ALERTS && i == 1 && planted(app, OVERLAP)) x = 270;
         button(app, deck, data->actions[i].text, data->actions[i].action,
-               i == 0 ? "primary" : NULL, x, 325, 216, 76);
+               i == 0 ? "primary" : NULL, x, 408, 284, 106);
     }
-
-    GtkWidget *guide = place(deck, gtk_fixed_new(), "guide", 800, 41, 432, 360);
-    label(guide, "QUICK GUIDE", "field", 29, 24, 358, 28);
-    label(guide, data->guide, "guide-title", 29, 66, 358, 46);
-    GtkWidget *note = label(guide, data->note, "guide-copy", 29, 132, 358, 122);
-    gtk_label_set_wrap(GTK_LABEL(note), TRUE);
-    gtk_label_set_yalign(GTK_LABEL(note), 0);
     refresh_status(app);
 }
 
-static gboolean next_waypoint(gpointer user)
+static gboolean next_track(gpointer user)
 {
     Cockpit *app = user;
-    app->route_timer = 0;
-    app->waypoint = (app->waypoint + 1) % 3;
-    if (app->page == PAGE_ROUTE) refresh_status(app);
+    app->track_timer = 0;
+    app->track = (app->track + 1) % G_N_ELEMENTS(tracks);
+    app->covers = 0;
+    if (app->page == PAGE_MEDIA) refresh_status(app);
     return G_SOURCE_REMOVE;
 }
 
-static void retain_sample(Cockpit *app)
+static void retain_cover(Cockpit *app)
 {
-    enum { SAMPLE_BYTES = 8 * 1024 * 1024, SAMPLE_LIMIT = 8 };
-    if (app->retained->len == SAMPLE_LIMIT) return;
-    void *sample = g_malloc(SAMPLE_BYTES);
-    memset(sample, 0xa5, SAMPLE_BYTES);
-    g_ptr_array_add(app->retained, sample);
+    enum { COVER_BYTES = 8 * 1024 * 1024, COVER_LIMIT = 8 };
+    if (app->retained->len == COVER_LIMIT) return;
+    void *cover = g_malloc(COVER_BYTES);
+    memset(cover, 0xa5, COVER_BYTES);
+    g_ptr_array_add(app->retained, cover);
 }
 
 static void button_clicked(GtkButton *button, gpointer user)
@@ -202,39 +196,40 @@ static void button_clicked(GtkButton *button, gpointer user)
     }
 
     switch (action) {
-    case ARM:
-        if (planted(app, DEAD_BUTTON)) return;
-        app->flight = 1;
-        break;
-    case HOLD: app->flight = 2; break;
-    case LAND:
-        if (planted(app, CRASH)) abort();
-        app->flight = 3;
-        break;
-    case NEXT:
-        if (!planted(app, SLOW_RESPONSE)) {
-            next_waypoint(app);
-        } else if (!app->route_timer) {
-            app->route_timer = g_timeout_add(1700, next_waypoint, app);
-        }
-        return;
-    case RESET_ROUTE:
-        g_clear_handle_id(&app->route_timer, g_source_remove);
-        app->waypoint = 0;
-        break;
-    case RUN_CHECK:
+    case DEFROST:
         if (planted(app, FREEZE)) {
             const char request = 1;
             if (MsgSend(app->peer_connection, &request, sizeof request, NULL, 0) == -1)
-                g_warning("System check peer was lost");
+                g_warning("Media service disconnected");
             return;
         }
-        app->system = RUN_CHECK;
+        app->climate_mode = app->climate_mode == DEFROST_MODE ? AUTO_MODE : DEFROST_MODE;
         break;
-    case SAMPLE:
-        if (planted(app, MEMORY_GROWTH)) retain_sample(app);
-        if (app->samples < G_MAXUINT) ++app->samples;
-        app->system = SAMPLE;
+    case TEMP_UP:
+        if (planted(app, DEAD_BUTTON)) return;
+        app->temperature = MIN(app->temperature + 1, TEMP_MAX);
+        break;
+    case TEMP_DOWN: app->temperature = MAX(app->temperature - 1, TEMP_MIN); break;
+    case FAN:
+        if (planted(app, CRASH)) abort();
+        app->climate_mode = app->climate_mode == FAN_MODE ? AUTO_MODE : FAN_MODE;
+        break;
+    case NEXT_TURN:
+        app->street = app->route_cleared ? 0 : (app->street + 1) % G_N_ELEMENTS(streets);
+        app->route_cleared = FALSE;
+        break;
+    case CLEAR_ROUTE: app->route_cleared = TRUE; break;
+    case PLAY_PAUSE: app->playing = !app->playing; break;
+    case NEXT_TRACK:
+        if (!planted(app, SLOW_RESPONSE)) {
+            next_track(app);
+        } else if (!app->track_timer) {
+            app->track_timer = g_timeout_add(1700, next_track, app);
+        }
+        return;
+    case LOAD_COVER:
+        if (planted(app, MEMORY_GROWTH)) retain_cover(app);
+        if (app->covers < G_MAXUINT) ++app->covers;
         break;
     case ACK: app->alerts_clear = TRUE; break;
     case RESTORE: app->alerts_clear = FALSE; break;
@@ -301,7 +296,7 @@ static void activate(GtkApplication *application, gpointer user)
     Cockpit *app = user;
     app->window = gtk_application_window_new(application);
     GtkWindow *window = GTK_WINDOW(app->window);
-    gtk_window_set_title(window, "Departure cockpit");
+    gtk_window_set_title(window, "Drive cockpit");
     gtk_window_set_default_size(window, WIDTH, HEIGHT);
     gtk_window_set_resizable(window, FALSE);
     gtk_window_set_decorated(window, FALSE);
@@ -314,26 +309,14 @@ static void activate(GtkApplication *application, gpointer user)
 
     GtkWidget *root = gtk_fixed_new();
     gtk_window_set_child(window, root);
-    GtkWidget *rail = place(root, gtk_fixed_new(), "rail", 0, 0, WIDTH, 96);
-    label(rail, "DEPARTURE DECK", "brand", 48, 24, 320, 48);
+    GtkWidget *rail = place(root, gtk_fixed_new(), "rail", 0, 0, WIDTH, 132);
     for (int i = 0; i < PAGE_COUNT; ++i)
-        app->tabs[i] = button(app, rail, pages[i].tab, i, "tab", 486 + 152 * i, 20, 138, 56);
-    label(root, "TRAINING SIMULATION", "footer", 48, 688, 450, 44);
+        app->tabs[i] = button(app, rail, pages[i].tab, i, "tab", 48 + 240 * i, 22, 224, 88);
     show_page(app, PAGE_HOME);
     gtk_widget_realize(app->window);
     g_signal_connect(gtk_widget_get_frame_clock(app->window), "after-paint",
                      G_CALLBACK(after_paint), app);
     gtk_window_present(window);
-}
-
-static void freeze_peer(int pipe_write)
-{
-    int channel = ChannelCreate(0);
-    if (write(pipe_write, &channel, sizeof channel) != sizeof channel || channel == -1) _exit(1);
-    close(pipe_write);
-    struct _pulse message;
-    if (MsgReceive(channel, &message, sizeof message, NULL) == -1) _exit(1);
-    for (;;) pause();
 }
 
 static gboolean start_peer(Cockpit *app)
@@ -343,7 +326,10 @@ static gboolean start_peer(Cockpit *app)
     app->peer_pid = fork();
     if (app->peer_pid == 0) {
         close(ends[0]);
-        freeze_peer(ends[1]);
+        char fd[32];
+        g_snprintf(fd, sizeof fd, "%d", ends[1]);
+        execl("./mediasvc", "./mediasvc", fd, (char *)NULL);
+        _exit(1);
     }
     close(ends[1]);
     ssize_t received = read(ends[0], &channel, sizeof channel);
@@ -370,7 +356,7 @@ static gboolean read_switches(Cockpit *app, const char *list)
 
 int main(int argc, char **argv)
 {
-    Cockpit app = {.peer_connection = -1};
+    Cockpit app = {.temperature = TEMP_DEFAULT, .peer_connection = -1};
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--truth")) {
             app.truth = TRUE;
@@ -385,14 +371,14 @@ int main(int argc, char **argv)
     int result = 1;
     if (!planted(&app, FREEZE) || start_peer(&app)) {
         app.retained = g_ptr_array_new_with_free_func(g_free);
-        GtkApplication *application = gtk_application_new("org.hmi.departure", G_APPLICATION_NON_UNIQUE);
+        GtkApplication *application = gtk_application_new("org.hmi.drive", G_APPLICATION_NON_UNIQUE);
         g_signal_connect(application, "activate", G_CALLBACK(activate), &app);
         result = g_application_run(G_APPLICATION(application), 1, argv);
-        g_clear_handle_id(&app.route_timer, g_source_remove);
+        g_clear_handle_id(&app.track_timer, g_source_remove);
         g_object_unref(application);
         g_ptr_array_unref(app.retained);
     } else {
-        fprintf(stderr, "Could not start the cockpit check peer\n");
+        fprintf(stderr, "Could not start the cockpit media service\n");
     }
     if (app.peer_connection != -1) ConnectDetach(app.peer_connection);
     if (app.peer_pid > 0) {

@@ -4,6 +4,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 name=${1:?usage: T5.sh <fresh machine name>}
 shift
+test=sample-app/tour.py
+if [[ ${1:-} == --switches ]]; then
+    test=sample-app/check_switches.py
+    shift
+fi
 
 for ((attempt=1; ; ++attempt)); do
     if start=$(scripts/target-up.sh "$name" 2>&1); then
@@ -29,4 +34,4 @@ export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 python=${PYTHON:-python3}
 if [[ -z ${PYTHON:-} && -x build/venv/bin/python ]]; then python=build/venv/bin/python; fi
-"$python" sample-app/tour.py "$name" "$port" "$@"
+"$python" "$test" "$name" "$port" "$@"

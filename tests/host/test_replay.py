@@ -200,7 +200,7 @@ def run_generated(path, name, port, switches):
 def run_target(name, port):
     from test_oracles import Route, SCENARIOS
 
-    receipts = Path("evidence/packages/8-G")
+    receipts = Path(os.environ.get("PLAYTEST_T8_RECEIPTS", "build/T8/receipts"))
     receipts.mkdir(parents=True, exist_ok=True)
     for switch, (_, points) in SCENARIOS.items():
         print(f"Checking {switch}", flush=True)

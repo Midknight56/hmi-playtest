@@ -8,7 +8,7 @@ build/8-G/generated/test_freeze.py:17: in test_replayed_bug_is_absent
     assert not any((bug.kind, bug.screen) == EXPECTED for bug in observed), (
 E   AssertionError: Found freeze on screen 46c67c60ea17577339861ba33e5ef75c
 E   assert not True
-E    +  where True = any(<generator object test_replayed_bug_is_absent.<locals>.<genexpr> at 0x7331759ad220>)
+E    +  where True = any(<generator object test_replayed_bug_is_absent.<locals>.<genexpr> at 0x7b4cce283440>)
 =========================== short test summary info ============================
 FAILED build/8-G/generated/test_freeze.py::test_replayed_bug_is_absent - Asse...
-1 failed in 6.92s
+1 failed in 10.76s

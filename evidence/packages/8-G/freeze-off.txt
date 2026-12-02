@@ -2,4 +2,4 @@ freeze switch off
 Inputs before 5. Inputs after 4.
 Test exit 0.
 .                                                                        [100%]
-1 passed in 3.84s
+1 passed in 6.28s

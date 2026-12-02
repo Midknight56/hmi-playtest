@@ -8,9 +8,9 @@ Screen test tools give a script eyes and hands, and a person still writes every 
 
 **Technological Implementation.** A native probe runs on the QNX guest. It reads the Screen display, sends touch input, and reads process facts with `devctl` on `/proc` (thread states, the process a thread is blocked on, memory maps), crash notices and the app's log. One socket carries all of it, and a resource manager serves the same probe at `/dev/playprobe`. In 1,000 tap pairs the touch landed with a largest error of 0 pixels. The host explores, checks every screen with plain code rules, replays each candidate 3 times on a fresh app, and shortens the steps. The full gate passed 10 of 11 rows on a fresh guest; the 11th row is a claim we do not make (see Honest limits). Check it: [probe facts](probe/qnx/procfs.c), [touch input](probe/qnx/inject.c), [1,000 taps](evidence/packages/8-B-T3.txt), [gate table](evidence/gate/gate-2026-12-02.md).
 
-**Design.** One command runs the whole test and writes one page. Each bug gets one line in plain words, a before and after picture, replay steps named by the button text ("Tap Climate", "Tap Defrost"), the QNX evidence folded under Details, a clip and the generated test. The planted freeze went from 15 steps to 2. On the clean app the same command writes an empty report and exits 0. Check it: [freeze report](evidence/packages/8-K/T10-freeze.png), [clean report](evidence/packages/8-K/T10-clean.png), [run log](evidence/packages/8-K/T10-run.txt).
+**Design.** One command runs the whole test and writes one page. Each bug gets one line in plain words, a before and after picture, replay steps named by the button text ("Tap Climate", "Tap Defrost"), the QNX evidence folded under Details, a clip and the generated test. The planted freeze went from 15 steps to 2. On the clean app the same command writes an empty report and exits 0. Check it: [freeze report](evidence/packages/8-L/T10-freeze.png), [clean report](evidence/packages/8-L/T10-clean.png), [run log](evidence/packages/8-L/T10-run.txt).
 
-**Potential Impact.** Car cockpits and medical devices run touch screens on QNX, and their screens are tested by people who write and keep up scripts by hand. A freeze or a dead button found late costs a release. This agent gives a test engineer a bug list with the cause, not only a failed script. It works because QNX tells us exactly which thread waits on which process: our report says "Defrost froze the screen for 2.203 s. The UI thread was blocked on mediasvc." A pixel tool cannot write the second sentence. Check it: [freeze report](evidence/packages/8-K/T10-freeze.png).
+**Potential Impact.** Car cockpits and medical devices run touch screens on QNX, and their screens are tested by people who write and keep up scripts by hand. A freeze or a dead button found late costs a release. This agent gives a test engineer a bug list with the cause, not only a failed script. It works because QNX tells us exactly which thread waits on which process: our report says "Defrost froze the screen for 2.203 s. The UI thread was blocked on mediasvc." A pixel tool cannot write the second sentence. Check it: [freeze report](evidence/packages/8-L/T10-freeze.png).
 
 **Innovation & AI Creativity.** A text reading model finds every button and label on the screen, so the agent needs no knowledge of the app. The bug rules are general: crash, freeze, dead button, cut text, overlap, slow response, memory growth and low contrast. On our sample cockpit with 8 planted bugs, it found 8 of 8, with 0 false alarms on the clean app, and each of the 8 generated tests fails with the bug on and passes with it off. It reached all 5 screens in 10 inputs. Check it: [8 of 8 found](evidence/packages/8-F/8-F-redo-target-final.log.txt), [8 generated tests](evidence/packages/8-G/T8-run.txt), [5 screens in 10 inputs](tests/target/explorewin/8-I2-t6-after.txt).
 
@@ -47,8 +47,8 @@ It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails.
 | 8 of 8 planted bugs found, 0 false alarms | `evidence/packages/8-F/8-F-redo-target-final.log.txt` |
 | 8 generated tests fail with the bug on and pass with it off | `evidence/packages/8-G/T8-run.txt` |
 | All 5 screens reached in 10 inputs | `tests/target/explorewin/8-I2-t6-after.txt` |
-| Freeze cut from 15 steps to 2, with the blocked thread named | `evidence/packages/8-K/T10-freeze.png` |
-| Clean app gives an empty report | `evidence/packages/8-K/T10-clean.png` |
+| Freeze cut from 15 steps to 2, with the blocked thread named | `evidence/packages/8-L/T10-freeze.png` |
+| Clean app gives an empty report | `evidence/packages/8-L/T10-clean.png` |
 | Gate: 10 of 11 rows green, the 11th not claimed | `evidence/gate/gate-2026-12-02.md` |
 
 ## Honest limits
@@ -56,7 +56,6 @@ It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails.
 - The bugs it found are planted in our own sample cockpit and our own sample media service. We tested only our own apps.
 - It runs on QNX 8.0 in QEMU on x86_64. We have not run it on a real cockpit or on an ARM board.
 - An optional local language model can suggest the next tap. In our test it did not help: on 10 tries at a deep bug, the plain explorer reached it 1 time and the model 0 times. It is off by default and we make no claim for it. Check it: [model test](tests/target/explorewin/8-I3-t9-after.txt).
-- The screen map in the report lists one screen more than once when only its status text changed.
 - The probe runs as root on the test image, to open the display and input contexts.
 
 Sources: [RapidOCR](https://github.com/RapidAI/RapidOCR) · [Qwen3 4B Instruct 2507 model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) · [GTK 4](https://gitlab.gnome.org/GNOME/gtk)

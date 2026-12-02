@@ -1,23 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Drive the probe with a fixed action budget and return an observed map."""
-from collections import Counter
 from random import Random
 from time import monotonic_ns
 
 from agent.ai import Adviser
-from agent.map import ScreenMap, Step
+from agent.map import ScreenMap, Step, tap_points
 from agent.perception import View, assemble_frame, perceive
 from agent.probe_client import Action, InputKind, ProbeClient
-
-
-def _tap_point(view: View, attempts: Counter[tuple[int, int]], rng: Random) -> tuple[int, int]:
-    points = [(widget.x + widget.width // 2, widget.y + widget.height // 2)
-              for widget in view.widgets]
-    # Prefer positions we have tried least, including buttons common to many views.
-    least = min(attempts[point] for point in points)
-    point = rng.choice([point for point in points if attempts[point] == least])
-    attempts[point] += 1
-    return point
 
 
 def explore(client: ProbeClient, *, budget: int, seed: int = 0, pid: int = 0,
@@ -32,7 +21,6 @@ def explore(client: ProbeClient, *, budget: int, seed: int = 0, pid: int = 0,
     view = perceive(client.get_frame())
     result = ScreenMap(views={view.key: view})
     rng = Random(seed)
-    attempts = Counter()
     history = []
     cursor = 0
     release = None
@@ -43,7 +31,9 @@ def explore(client: ProbeClient, *, budget: int, seed: int = 0, pid: int = 0,
             action = adviser.propose(view, tuple(history)) if adviser is not None else None
             if action is None:
                 if remaining >= 2 and view.widgets:
-                    x, y = _tap_point(view, attempts, rng)
+                    untried = result.preferred_untried(view)
+                    point = rng.choice(untried) if untried else result.next_route_tap(view)
+                    x, y = point if point is not None else rng.choice(tap_points(view))
                     action = Action(InputKind.DOWN, x, y)
                     release = Action(InputKind.UP, x, y)
                 else:

@@ -1,0 +1,5 @@
+PASS T6: 5 cockpit pages, 32 inputs, seed 2
+Inputs to all 5 pages: 10
+PASS repeated visits and 1 taps with no visible effect
+PASS ordered probe inputs and app facts for every step
+Exit code 0

@@ -74,7 +74,56 @@ class CockpitClient:
                 "crashes": [], "logs": []}
 
 
+class RouteClient(CockpitClient):
+    """A small app whose controls reuse positions and whose title never changes."""
+
+    def __init__(self, routes):
+        super().__init__()
+        self.routes = routes
+        self.taps = []
+
+    def get_frame(self, since_id=0):
+        if since_id == self.frame_id:
+            return Frame(self.frame_id, WIDTH, HEIGHT, ())
+        fill = b"\x25\x49\x61\xff"
+        rectangles = [(12, 8, 92, 8, b"\xf4\xfb\xff\xff"),
+                      (12, 32, 12 + self.state * 9, 8, b"\xf4\xfb\xff\xff")]
+        rectangles.extend((*BOXES[index], fill) for index in self.routes[self.state])
+        return painted_frame(WIDTH, HEIGHT, rectangles, self.frame_id)
+
+    def inject(self, action):
+        self.actions.append(action)
+        if action.kind != InputKind.UP:
+            return
+        index = next(index for index, (x, y, width, height) in enumerate(BOXES)
+                     if x <= action.x < x + width and y <= action.y < y + height)
+        self.taps.append((self.state, index))
+        destination = self.routes[self.state][index]
+        if destination != self.state:
+            self.state = destination
+            self.frame_id += 1
+
+
 class ExplorerTest(unittest.TestCase):
+    def test_status_change_makes_the_same_control_untried_again(self):
+        client = RouteClient({0: {0: 1, 1: 0}, 1: {0: 2, 1: 1},
+                              2: {0: 3, 1: 2}, 3: {}})
+        explore(client, budget=6, seed=2)
+        self.assertEqual(client.taps, [(0, 0), (1, 0), (2, 0)])
+        self.assertEqual(client.state, 3)
+
+    def test_explorer_tries_controls_before_a_known_screen_switch(self):
+        client = RouteClient({0: {0: 1}, 1: {0: 0, 1: 2}, 2: {0: 0, 1: 3}, 3: {}})
+        explore(client, budget=6, seed=2)
+        self.assertEqual(client.taps, [(0, 0), (1, 1), (2, 1)])
+
+    def test_exhausted_states_use_the_shortest_known_route_to_an_untried_control(self):
+        client = RouteClient({0: {0: 1, 1: 1, 2: 1, 3: 4}, 1: {0: 0, 1: 2},
+                              2: {0: 0}, 4: {}})
+        explore(client, budget=16, seed=6)
+        self.assertEqual(client.taps, [(0, 0), (1, 1), (2, 0), (0, 1), (1, 0),
+                                       (0, 2), (1, 0), (0, 3)])
+
     def test_plain_tour_is_repeatable_and_keeps_every_action(self):
         expected = {tile.pixels: name for i, name in enumerate(SCREENS)
                     for tile in screen(i).tiles}

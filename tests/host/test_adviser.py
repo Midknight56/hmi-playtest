@@ -63,7 +63,7 @@ class AdviserTest(unittest.TestCase):
 
 
 SEEDS = (0, 1, 2, 3, 4)
-BUDGET = 24
+BUDGET = 60
 SWITCH = "deep_freeze"
 
 

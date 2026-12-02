@@ -1,0 +1,15 @@
+test_adviser_gets_action_history_and_can_defer (test_explorer.ExplorerTest.test_adviser_gets_action_history_and_can_defer) ... ok
+test_exhausted_states_use_the_shortest_known_route_to_an_untried_control (test_explorer.ExplorerTest.test_exhausted_states_use_the_shortest_known_route_to_an_untried_control) ... ok
+test_explorer_tries_controls_before_a_known_screen_switch (test_explorer.ExplorerTest.test_explorer_tries_controls_before_a_known_screen_switch) ... ok
+test_perception_finds_large_buttons_and_excludes_a_wide_panel (test_explorer.ExplorerTest.test_perception_finds_large_buttons_and_excludes_a_wide_panel) ... ok
+test_perception_uses_pixels_and_ignores_frame_id_and_tile_layout (test_explorer.ExplorerTest.test_perception_uses_pixels_and_ignores_frame_id_and_tile_layout) ... ok
+test_plain_tour_is_repeatable_and_keeps_every_action (test_explorer.ExplorerTest.test_plain_tour_is_repeatable_and_keeps_every_action) ... ok
+test_record_retains_unchanged_and_repeated_steps (test_explorer.ExplorerTest.test_record_retains_unchanged_and_repeated_steps) ... ok
+test_status_change_makes_the_same_control_untried_again (test_explorer.ExplorerTest.test_status_change_makes_the_same_control_untried_again) ... ok
+test_zero_budget_records_the_start_view (test_explorer.ExplorerTest.test_zero_budget_records_the_start_view) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.241s
+
+OK
+Exit code 0

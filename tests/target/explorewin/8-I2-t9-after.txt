@@ -1,0 +1,14 @@
+PASS local model installed on port 11436
+PASS deep freeze needs four taps and the switch. Confirmed on three fresh replays.
+PASS reset clears both processes and scoring data.
+Switch deep_freeze. Budget 60 inputs. Seeds (0, 1, 2, 3, 4). Fresh app for each run. Model huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF:Q4_K_M. Local port 11436.
+PASS unavailable model gives the same inputs as the plain run
+Seed 0: plain >60, adviser >60, model suggested taps 30
+Seed 1: plain >60, adviser >60, model suggested taps 30
+Seed 2: plain >60, adviser >60, model suggested taps 30
+Seed 3: plain >60, adviser >60, model suggested taps 30
+Seed 4: plain 32, adviser >60, model suggested taps 30
+PASS five paired runs. Plain reached 1/5. Adviser reached 0/5. Distinct trial paths confirmed: 1.
+Exit code 0
+Local model runtime version 0.40.19
+Local model server stopped by process ID. No process or listener remains.

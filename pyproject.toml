@@ -7,6 +7,7 @@ name = "hmi-playtest"
 version = "0.1.0"
 requires-python = ">=3.12"
 description = "Host client for the HMI playtest probe"
+dependencies = ["rapidocr-onnxruntime==1.4.4"]
 
 [project.optional-dependencies]
 test = ["pytest", "Pillow"]

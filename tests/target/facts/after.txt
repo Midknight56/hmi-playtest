@@ -1,0 +1,10 @@
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+screen up
+PASS process list
+PASS clean query
+PASS send, peer process ID, memory and null peer
+PASS reply and peer process ID
+PASS log text, repeated lines and cursor replay
+PASS crash process ID, app log after crash and shared cursor

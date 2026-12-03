@@ -11,7 +11,7 @@ Finds bugs in touch screen apps on QNX with no test scripts, names the blocked t
 
 **Potential Impact.** Cockpit and device screens are tested with scripts that people write by hand. Our report says why the screen froze: "The UI thread was blocked on mediasvc." It found all 8 bugs planted in our cockpit app, with no false alarm on the clean app. [Check it](../../evidence/packages/8-F/8-F-redo-target-final.log.txt)
 
-**Innovation & AI Creativity.** Text recognition reads every button, so the tester needs no knowledge of the app. It confirms each bug by replay, shortens the steps and writes a test that fails with the bug and passes without it, for all 8 planted bugs. [Check it](../../evidence/packages/8-G/T8-run.txt)
+**Innovation & AI Creativity.** Each bug comes with its cause and a test you can keep. On a freeze it asks QNX which thread the UI waits on and names it ("The UI thread was blocked on mediasvc"), and for all 8 planted bugs it writes a test that fails with the bug and passes without it. Text recognition reads every button, so it needs no knowledge of the app. [Check it](../../evidence/packages/8-G/T8-run.txt)
 
 ## In short
 

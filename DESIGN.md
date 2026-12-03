@@ -1,6 +1,6 @@
 # HMI Playtest Agent
 
-The planned tester explores an app without a person writing each test. It combines pixels with QNX process facts and writes a replay test for each confirmed bug. OpticNerve gives a script author display and input access. Our intended output is a bug report with steps, a clip, system evidence and a test.
+The tester explores an app without a person writing each test. It combines pixels with QNX process facts and writes a replay test for each confirmed bug. OpticNerve gives a script author display and input access. Its output is a bug report with steps, a clip, system evidence and a test.
 
 ## People and flow
 
@@ -8,22 +8,22 @@ An engineer testing a cockpit or device display starts the host program. The exp
 
 The host maps screens and transitions. Rules look for crashes, freezes, dead buttons, cut text, overlap, slow responses, memory growth and low contrast. Response limits belong to the app under test. The reducer keeps a candidate only when three fresh replays out of three reproduce it. The writer turns the reduced steps into a test. The report shows the evidence, replay clip and screen map.
 
-The sample cockpit will have a switch for each planted bug. A clean tour with the switches off checks false alarms. The toolkit check recommends GTK 4 with Cairo for its labeled controls and plain Screen as the fallback. A codelab will walk through this flow.
+The sample cockpit has a switch for each planted bug. A clean tour with the switches off checks false alarms. The toolkit check recommends GTK 4 with Cairo for its labeled controls and plain Screen as the fallback. A codelab walks through this flow.
 
 ## Decisions
 
 * The guest uses its virtual display configuration. No desktop window or GPU setup is needed.
 * On the disposable test image the probe starts as root to open the privileged display and input provider contexts, then drops to the system logger's ordinary account (user 21) with a locked list of abilities before it serves any request. The test window runs as the regular guest user.
-* Our native probe reads the display, delivers input and will gather facts. A single connection carries all three. The planned local device is `/dev/playprobe`.
+* Our native probe reads the display, delivers input and gathers facts. A single connection carries all three. The same probe is served as the local device `/dev/playprobe`.
 * The host reads text using optical character recognition. Plain rules decide findings. An optional local model or a model using the user's own key suggests actions. The judge can use the plain policy.
 * Run tests against our own app or open source apps built for the test. Report app behavior. Measure our code.
-* The foundation implements a full frame and one touch path. Tile differences, facts, the local device and exploration belong to the work packages.
+* The probe serves full frames, changed tiles, touch input, process facts and the local device. The host explores, confirms, shortens and writes tests.
 
 ## Files
 
 | Path | Purpose |
 | --- | --- |
-| `probe/core/` | Portable C format and future tile hashes |
+| `probe/core/` | Portable C format and tile hashes |
 | `probe/qnx/` | Socket server, Screen adapters and fact sources |
 | `agent/probe_client.py` | Host connection and typed message values |
 | `agent/perception/`, `agent/map.py`, `agent/explorer.py` | Widgets, stable views and action history |
@@ -31,7 +31,7 @@ The sample cockpit will have a switch for each planted bug. A clean tour with th
 | `agent/report/`, `agent/ai/` | Report and optional action adviser |
 | `tests/host/`, `tests/target/` | Portable tests and guest tests |
 | `scripts/`, `evidence/` | Build and receipts |
-| `sample-app/`, `codelab/` | Planned cockpit and judge walkthrough |
+| `sample-app/`, `codelab/` | Sample cockpit and judge walkthrough |
 
 ## Wire format 0.1
 

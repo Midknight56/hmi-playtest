@@ -66,5 +66,5 @@ N/A
 
 - 0:00 The tester taps through the cockpit on the QNX guest.
 - 0:15 The report for the clean app: no bugs.
-- 0:25 With the freeze planted, the report names Defrost and the blocked thread.
-- 0:45 The generated test fails with the bug and passes without it.
+- 0:22 With the freeze planted, the report names Defrost and the blocked thread.
+- 0:42 The generated test fails with the bug and passes without it.

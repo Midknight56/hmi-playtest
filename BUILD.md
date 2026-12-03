@@ -1,6 +1,6 @@
 # Build and run
 
-Use Ubuntu 24.04 in WSL, Python 3.12, GNU make, gcc and the QNX SDP 8.0 kit. The guest is the QNX 8.0 x86_64 quick start image. The judge needs a licensed local image and kit. Target binaries build in the Linux user's cache. The checkout contains only their sources.
+Use Ubuntu 24.04 in WSL, Python 3.12, GNU make, gcc and the QNX SDP 8.0 kit. The guest is the QNX 8.0 x86_64 quick start image. The judge needs a licensed local image and kit. The guest needs network access the first time, when the sample app installs GTK. Target binaries build in the Linux user's cache. The checkout contains only their sources.
 
 ## Test machines
 

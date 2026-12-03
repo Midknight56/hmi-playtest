@@ -1,6 +1,6 @@
 # HMI Playtest Agent
 
-An automatic tester for touch screen apps on QNX 8.0. Nobody writes the tests. It explores the app by itself, tells why the screen went wrong from QNX's own process facts, and writes a test for each bug it confirms.
+An automatic tester for touch screen apps on QNX 8.0. Nobody writes the tests. It explores the app by itself, tells why the screen went wrong from QNX's own process facts, and writes a test for each bug it confirms ([setup](BUILD.md)).
 
 Screen test tools give a script eyes and hands, and a person still writes every script. This agent writes no script up front. It finds the bug, proves it [3 times out of 3](agent/shrink.py), cuts the steps down, and hands back a report and a test that fails until the bug is fixed.
 
@@ -43,23 +43,23 @@ It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails (
 
 | Claim | Where to look |
 | --- | --- |
-| Touch lands within 0 pixels in 1000 tap pairs | [evidence/packages/8-B-T3.txt](evidence/packages/8-B-T3.txt) |
-| 8 of 8 planted bugs found, 0 false alarms | [evidence/packages/8-F/8-F-redo-target-final.log.txt](evidence/packages/8-F/8-F-redo-target-final.log.txt) |
-| 8 generated tests fail with the bug on and pass with it off | [evidence/packages/8-G/T8-run.txt](evidence/packages/8-G/T8-run.txt) |
-| All 5 screens reached in 10 inputs | [tests/target/explorewin/8-I2-t6-after.txt](tests/target/explorewin/8-I2-t6-after.txt) |
-| Freeze cut from 15 steps to 2, with the blocked thread named | [evidence/packages/8-L/T10-freeze.txt](evidence/packages/8-L/T10-freeze.txt) |
-| Clean app gives an empty report | [evidence/packages/8-L/T10-clean.png](evidence/packages/8-L/T10-clean.png) |
-| Gate: 10 of 11 rows green, the 11th not claimed | [evidence/gate/gate-2026-12-02.md](evidence/gate/gate-2026-12-02.md) |
+| Touch lands within 0 pixels in 1000 tap pairs | [receipt](evidence/packages/8-B-T3.txt) |
+| 8 of 8 planted bugs found, 0 false alarms | [receipt](evidence/packages/8-F/8-F-redo-target-final.log.txt) |
+| 8 generated tests fail with the bug on and pass with it off | [receipt](evidence/packages/8-G/T8-run.txt) |
+| All 5 screens reached in 10 inputs | [receipt](tests/target/explorewin/8-I2-t6-after.txt) |
+| Freeze cut from 15 steps to 2, with the blocked thread named | [receipt](evidence/packages/8-L/T10-freeze.txt) |
+| Clean app gives an empty report | [receipt](evidence/packages/8-L/T10-clean.png) |
+| Gate: 10 of 11 rows green, the 11th not claimed | [receipt](evidence/gate/gate-2026-12-02.md) |
 
 ## Honest limits
 
 - The bugs it found are planted in our own sample cockpit and our own sample media service.
 - We also ran it on gtk4-widget-factory, an app that ships in the QNX image: 60 taps, 1 screen, no confirmed findings. That app keeps its pages in one window, so the agent mapped them as one screen. Check it: [stock app run](evidence/stock-app/README.txt).
-- It runs on QNX 8.0 in QEMU on x86_64. We have not run it on a real cockpit or on an ARM board.
+- It runs on QNX 8.0 in QEMU on x86_64. We have not run it on a real cockpit or on an ARM board ([setup](BUILD.md)).
 - An optional local language model can suggest the next tap. In our test it did not help: on 10 tries at a deep bug, the plain explorer reached it 1 time and the model 0 times. It is off by default and we make no claim for it. Check it: [model test](tests/target/explorewin/8-I3-t9-after.txt).
 - The probe runs as root on the test image, to open the display and input contexts.
 
-Sources: [RapidOCR](https://github.com/RapidAI/RapidOCR) · [Qwen3 4B Instruct 2507 model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) · [GTK 4](https://gitlab.gnome.org/GNOME/gtk)
+Sources: [RapidOCR](https://github.com/RapidAI/RapidOCR) · [Qwen3 4B Instruct 2507 model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) · [GTK 4](https://gitlab.gnome.org/GNOME/gtk) · [list](docs/research/sources.md)
 
 ## Licence
 

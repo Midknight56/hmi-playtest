@@ -15,7 +15,7 @@ Finds bugs in touch screen apps on QNX with no test scripts, names the blocked t
 
 ## In short
 
-HMI Playtest Agent tests a touch screen app on QNX 8.0 by itself. It taps through every screen, watches the pixels and the QNX process facts, and confirms each bug three times. The engineer gets a report with the cause of each bug and a test to keep.
+HMI Playtest Agent tests a touch screen app on QNX 8.0 by itself. It taps through every screen, watches the pixels and the QNX process facts, and confirms each bug three times. The engineer gets a report with the cause of each bug and a test to keep ([setup](../../BUILD.md)).
 
 ## What it does
 

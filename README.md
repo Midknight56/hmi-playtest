@@ -6,7 +6,7 @@ Screen test tools give a script eyes and hands, and a person still writes every 
 
 ## Judging criteria at a glance
 
-**Technological Implementation.** A native probe runs on the QNX guest. It drops to an ordinary user with a [locked list of abilities](probe/qnx/privilege.c). It reads the Screen display, sends touch input, and reads process facts with `devctl` on `/proc` (thread states, the process a thread is blocked on, memory maps), crash notices and the app's log. One socket carries all of it to the host. A resource manager also serves the same probe at `/dev/playprobe` for programs on the device; a native test client uses it in the gate, but the host itself uses the socket. In 1000 tap pairs the touch landed with a largest error of 0 pixels. The host explores, checks every screen with plain code rules, replays each candidate 3 times on a fresh app, and shortens the steps. The full gate passed 11 of 11 rows on a fresh guest, with the probe as an ordinary user. Check it: [probe facts](probe/qnx/procfs.c), [touch input](probe/qnx/inject.c), [1000 taps](evidence/packages/8-B-T3.txt), [gate table](evidence/gate/gate-2026-12-03.md).
+**Technological Implementation.** A native probe runs on the QNX guest. It drops to an ordinary user with a [locked list of abilities](probe/qnx/privilege.c). It reads the Screen display, sends touch input, and reads process facts with `devctl` on `/proc` (thread states, the process a thread is blocked on, memory maps), crash notices and the app's log. The probe opens no network port. It serves everything through a resource manager at `/dev/playprobe`, and a small [relay](probe/relay/relay.c) passes the host's requests to that device. A gate row fails if any request reaches the probe another way ([check](evidence/packages/8-relay/bypass-check.txt)). In 1000 tap pairs the touch landed with a largest error of 0 pixels. The host explores, checks every screen with plain code rules, replays each candidate 3 times on a fresh app, and shortens the steps. The full gate passed 12 of 12 rows on a fresh guest, with every host request going through `/dev/playprobe` and the probe as an ordinary user. Check it: [probe facts](probe/qnx/procfs.c), [touch input](probe/qnx/inject.c), [1000 taps](evidence/packages/8-B-T3.txt), [gate table](evidence/gate/gate-2026-12-03-relay.md).
 
 **Design.** One command runs the whole test and writes one page. Each bug gets one line in plain words, a before and after picture, replay steps named by the button text ("Tap Climate", "Tap Defrost"), the QNX evidence folded under Details, a clip and the generated test. The planted freeze went from 15 steps to 2. On the clean app the same command writes an empty report and exits 0. Check it: [freeze report](evidence/packages/8-L/T10-freeze.png), [clean report](evidence/packages/8-L/T10-clean.png), [run log](evidence/packages/8-L/T10-run.txt).
 
@@ -29,7 +29,7 @@ scripts/build.sh
 scripts/gate.sh playtest-check
 ```
 
-The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. The full run on 3 Dec took 24 minutes, with 11 test machines on the PC at the start ([gate table](evidence/gate/gate-2026-12-03.md)).
+The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. The full run on 3 Dec took 21 minutes, with 6 test machines on the PC at the start ([gate table](evidence/gate/gate-2026-12-03-relay.md)).
 
 To test one app with one command:
 
@@ -49,7 +49,7 @@ It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails (
 | All 5 screens reached in 10 inputs | [receipt](tests/target/explorewin/8-I2-t6-after.txt) |
 | Freeze cut from 15 steps to 2, with the blocked thread named | [receipt](evidence/packages/8-L/T10-freeze.txt) |
 | Clean app gives an empty report | [receipt](evidence/packages/8-L/T10-clean.png) |
-| Gate: 11 of 11 rows green, probe as an ordinary user | [receipt](evidence/gate/gate-2026-12-03.md) |
+| Gate: 12 of 12 rows green, host requests only through `/dev/playprobe`, probe as an ordinary user | [receipt](evidence/gate/gate-2026-12-03-relay.md) |
 
 ## Honest limits
 

@@ -23,7 +23,7 @@ Point it at a running app with one command. It explores the screens, checks each
 
 ## How it was built
 
-A C probe runs on the QNX guest. It uses the Screen API to read the display and inject touch, `devctl` on `/proc` to read each thread's state and the process it is blocked on, the dump service for crash notices, and the system log. One socket carries it all to the host, and a resource manager also serves it at `/dev/playprobe` as a second doorway for programs on the device. [probe/qnx/procfs.c](../../probe/qnx/procfs.c) · [probe/qnx/inject.c](../../probe/qnx/inject.c)
+A C probe runs on the QNX guest. It uses the Screen API to read the display and inject touch, `devctl` on `/proc` to read each thread's state and the process it is blocked on, the dump service for crash notices, and the system log. The probe opens no network port: a resource manager serves it all at `/dev/playprobe`, and a small relay passes the host's requests to that device. [probe/qnx/procfs.c](../../probe/qnx/procfs.c) · [probe/qnx/inject.c](../../probe/qnx/inject.c)
 
 The host side is Python: an explorer, plain code bug rules, a replay and shortening step, a test writer and a report writer. A pytest plugin lets the generated test run in any project. [Run step](../../agent/run.py) · [Pytest plugin](../../agent/pytest_plugin.py)
 

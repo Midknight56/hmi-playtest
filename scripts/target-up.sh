@@ -31,6 +31,9 @@ if grep -Eq ':8000[[:space:]]' <<<"$sockets"; then
     echo "Guest port 8000 is still occupied" >&2
     exit 1
 fi
+# The probe runs as user and group 89. Restart the system logger with a read only grant for
+# group 89 on every log buffer (slogger2 -g), as a device image would in its start script.
+"$QVM" sudo "$name" 'slay -f slogger2; slogger2 -U 21:21 -g 89 </dev/null >/dev/null 2>&1 & sleep 1; pidin -p slogger2 arg | grep -q -- "-g 89"' >&2
 "$QVM" sudo "$name" 'chmod 755 /tmp/playprobe /tmp/tapwin || exit 1; /tmp/playprobe </dev/null >/tmp/playprobe.log 2>&1 &'
 port=$("$QVM" info "$name" | tr ' ' '\n' | sed -n 's/^port8000=//p')
 for ((i=0; i<40; ++i)); do

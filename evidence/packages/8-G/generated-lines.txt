@@ -1,0 +1,11 @@
+The 8 tests the agent wrote for the 8 planted bugs (T8 run, 2 Dec 2026). Nobody edited them.
+Lines per file (wc -l):
+  19 test_crash.py
+  17 test_cut_text.py
+  21 test_dead_button.py
+  19 test_freeze.py
+  17 test_low_contrast.py
+  21 test_memory_growth.py
+  17 test_overlap.py
+  19 test_slow_response.py
+ 150 total

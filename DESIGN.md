@@ -30,7 +30,7 @@ The sample cockpit will have a switch for each planted bug. A clean tour with th
 | `agent/oracles/`, `agent/shrink.py`, `agent/testgen.py` | Findings, confirmation and test output |
 | `agent/report/`, `agent/ai/` | Report and optional action adviser |
 | `tests/host/`, `tests/target/` | Portable tests and guest tests |
-| `scripts/`, `evidence/`, `docs/wp/` | Build, receipts and package ownership |
+| `scripts/`, `evidence/` | Build and receipts |
 | `sample-app/`, `codelab/` | Planned cockpit and judge walkthrough |
 
 ## Wire format 0.1

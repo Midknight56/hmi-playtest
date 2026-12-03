@@ -36,15 +36,20 @@ def widget_label(widget: Widget, lines: tuple[TextLine, ...]) -> str:
     return " ".join(line.text for line in inside)
 
 
+def control_holding(view: View, line: TextLine) -> Widget | None:
+    """The button candidate whose box holds this text line, if any."""
+    return next((widget for widget in view.widgets if _inside(line, _box(widget))), None)
+
+
 def findings(view: View, lines: tuple[TextLine, ...]):
     boxes = tuple(map(_box, view.widgets))
     if any(_overlaps(a, b) for a, b in combinations(boxes, 2)):
-        yield "overlap", "Two widget boxes overlap in the captured frame."
+        yield "overlap", "Two widget boxes overlap in the captured frame.", None
     for line in lines:
         if line.contrast < 3:
-            yield "low_contrast", f"{line.text} has a contrast ratio of {line.contrast:.2f} to 1."
+            yield "low_contrast", f"{line.text} has a contrast ratio of {line.contrast:.2f} to 1.",                 control_holding(view, line)
         if line.text.rstrip().endswith(("\u2026", "...")):
-            yield "cut_text", f"{line.text} ends in an ellipsis."
+            yield "cut_text", f"{line.text} ends in an ellipsis.", None
         elif any(_inside(line, box) and min(abs(a - b) for a, b in zip(line.box, box)) <= 2
                  for box in boxes):
-            yield "cut_text", f"{line.text} reaches the edge of its widget."
+            yield "cut_text", f"{line.text} reaches the edge of its widget.", None

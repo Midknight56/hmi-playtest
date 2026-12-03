@@ -277,3 +277,38 @@ def run_target(name, port):
 
 if __name__ == "__main__":
     run_target(sys.argv[1], int(sys.argv[2]))
+
+
+class DisabledControlTest(unittest.TestCase):
+    """The greyed out Run button of gtk4-demo (from the QNX image) is disabled, not a contrast bug."""
+
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+        from agent.perception.text import read_lines
+        image = Image.open(Path(__file__).parent / "fixtures/gtk4-demo-disabled-run.png").convert("RGBA")
+        frame = Frame(20, image.width, image.height,
+                      (Tile(0, 0, image.width, image.height, image.tobytes()),))
+        cls.view = perceive(frame)
+        run, = [line for line in read_lines(cls.view) if line.text.strip() == "Run"]
+        cls.assert_low = run.contrast < 3
+        left, top, right, bottom = run.box
+        x, y = int((left + right) // 2), int((top + bottom) // 2)
+        cls.press = (Action(InputKind.DOWN, x, y), Action(InputKind.UP, x, y))
+
+    def steps(self, after):
+        down, up = self.press
+        return (Step(self.view, down, self.view, facts(), 0), Step(self.view, up, after, facts(), 40))
+
+    def contrast_bugs(self, steps):
+        return [bug for bug in findings(BugOracle(PID), steps) if bug.kind == "low_contrast"]
+
+    def test_the_run_label_is_faint(self):
+        self.assertTrue(self.assert_low)
+
+    def test_faint_text_on_a_control_that_did_nothing_is_not_a_bug(self):
+        self.assertEqual(self.contrast_bugs(self.steps(self.view)), [])
+
+    def test_faint_text_on_a_control_that_answered_is_a_bug(self):
+        bug, = self.contrast_bugs(self.steps(END))
+        self.assertIn("Run has a contrast ratio", bug.summary)

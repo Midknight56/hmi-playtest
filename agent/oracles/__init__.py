@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from agent.map import Step
-from agent.perception import View
+from agent.perception import View, Widget
 from agent.perception.text import read_lines
 from agent.probe_client import Action, Facts, InputKind, Process
 
@@ -75,6 +75,9 @@ class BugOracle(Oracle):
         self._last_count = 0
         self._reported: set[tuple[str, str]] = set()
         self._inspected: set[str] = set()
+        # Faint text on a control waits for a tap on that control: a control that does nothing is
+        # disabled, and WCAG 1.4.3 exempts text in inactive controls.
+        self._faint_controls: dict[tuple[str, Widget], tuple[View, str]] = {}
         self._read_lines = lru_cache(maxsize=32)(read_lines)
 
     def _action_label(self, view: View, action: Action) -> str:
@@ -154,13 +157,27 @@ class BugOracle(Oracle):
                          if widget not in live), None)
         return None
 
+    def _answered_faint_controls(self, history: tuple[Step, ...]):
+        end = len(history) - 1
+        if not self._faint_controls or not _tap_ends_at(history, end):
+            return
+        origin = history[end - 1].before
+        control = widget_at(origin, history[end].action)
+        waiting = self._faint_controls.pop((origin.key, control), None) if control else None
+        if waiting and self._reacted(history, end):
+            yield "low_contrast", waiting[0], waiting[1]
+
     def _findings(self, history: tuple[Step, ...]):
         step = history[-1]
         for view in (step.before, step.after):
             if view.key not in self._inspected:
                 self._inspected.add(view.key)
-                for kind, summary in findings(view, self._read_lines(view)):
-                    yield kind, view, summary
+                for kind, summary, control in findings(view, self._read_lines(view)):
+                    if kind == "low_contrast" and control is not None:
+                        self._faint_controls[(view.key, control)] = (view, summary)
+                    else:
+                        yield kind, view, summary
+        yield from self._answered_faint_controls(history)
 
         crash = next((crash for crash in step.facts["crashes"] if crash["pid"] == self.pid), None)
         if crash is not None:
@@ -204,6 +221,7 @@ class BugOracle(Oracle):
                 (self._last_count and history[self._last_count - 1] is not self._last_step)):
             self._reported.clear()
             self._inspected.clear()
+            self._faint_controls.clear()
         self._last_step, self._last_count = history[-1], len(history)
         bugs = []
         for kind, view, summary in self._findings(history):

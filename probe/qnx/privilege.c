@@ -7,6 +7,10 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#ifndef PP_LOG_GROUP
+#define PP_LOG_GROUP 21
+#endif
+
 static int drop_error(const char *step, int error) {
     fprintf(stderr, "Drop probe privileges (%s): %s\n", step, strerror(error));
     return 1;
@@ -28,7 +32,10 @@ int pp_drop_privileges(uid_t uid, gid_t gid) {
         deny | PROCMGR_AID_EOL);
     if (error) return drop_error("lock abilities", error);
 
-    if (setgroups(0, NULL)) return drop_error("setgroups", errno);
+    /* One extra group: the system logger's (slogger2 -U 21:21 on the quick start image). Its log
+     * buffers are group readable, so the probe reads the app's log without root. */
+    const gid_t log_group = PP_LOG_GROUP;
+    if (setgroups(1, &log_group)) return drop_error("setgroups", errno);
     if (setgid(gid)) return drop_error("setgid", errno);
     if (setuid(uid)) return drop_error("setuid", errno);
 
@@ -36,7 +43,7 @@ int pp_drop_privileges(uid_t uid, gid_t gid) {
     if (ConnectClientInfo(-1, &self, 0) < 0) return drop_error("read credentials", errno);
     const struct _cred_info *cred = &self.cred;
     if (!uid || !gid || cred->ruid != uid || cred->euid != uid || cred->suid != uid ||
-        cred->rgid != gid || cred->egid != gid || cred->sgid != gid || cred->ngroups != 0)
+        cred->rgid != gid || cred->egid != gid || cred->sgid != gid || cred->ngroups != 1 || cred->grouplist[0] != log_group)
         return drop_error("verify credentials", EPERM);
     return 0;
 }

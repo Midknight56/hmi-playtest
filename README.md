@@ -56,7 +56,7 @@ It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails.
 - The bugs it found are planted in our own sample cockpit and our own sample media service. We tested only our own apps.
 - It runs on QNX 8.0 in QEMU on x86_64. We have not run it on a real cockpit or on an ARM board.
 - An optional local language model can suggest the next tap. In our test it did not help: on 10 tries at a deep bug, the plain explorer reached it 1 time and the model 0 times. It is off by default and we make no claim for it. Check it: [model test](tests/target/explorewin/8-I3-t9-after.txt).
-- The probe drops to an ordinary user with a [locked list of abilities](probe/qnx/privilege.c) after setup, and the guest must grant that user access to app logs.
+- The probe drops to an ordinary user with a [locked list of abilities](probe/qnx/privilege.c) after setup. It joins the system logger's group to read the app's log.
 
 Sources: [RapidOCR](https://github.com/RapidAI/RapidOCR) · [Qwen3 4B Instruct 2507 model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) · [GTK 4](https://gitlab.gnome.org/GNOME/gtk)
 

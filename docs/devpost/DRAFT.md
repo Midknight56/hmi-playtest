@@ -9,9 +9,9 @@ Finds bugs in touch screen apps on QNX with no test scripts, names the blocked t
 
 **Design.** One command tests the app and writes one page: each bug in plain words, before and after pictures, replay steps named by the button text, the QNX evidence and the generated test. The planted freeze was cut from fifteen taps to 2. [Check it](../../evidence/packages/8-L/T10-freeze.png)
 
-**Potential Impact.** Cockpit and device screens are tested with scripts that people write by hand. Our report says why the screen froze: "The UI thread was blocked on mediasvc." It found all 8 bugs planted in our cockpit app, with no false alarm on the clean app. [Check it](../../evidence/packages/8-F/8-F-redo-target-final.log.txt)
+**Potential Impact.** Cockpit and device screens are tested with scripts that people write by hand. Our report says why the screen froze: "The UI thread was blocked on mediasvc." The agent found all 8 bugs planted in our cockpit app, with no false alarm on the clean app. [Check it](../../evidence/packages/8-F/8-F-redo-target-final.log.txt)
 
-**Innovation & AI Creativity.** Each bug comes with its cause and a test you can keep. On a freeze it asks QNX which thread the UI waits on and names it ("The UI thread was blocked on mediasvc"), and for all 8 planted bugs it writes a test that fails with the bug and passes without it. Text recognition reads every button, so it needs no knowledge of the app. [Check it](../../evidence/packages/8-G/T8-run.txt)
+**Innovation & AI Creativity.** Each bug comes with its cause and a test you can keep. On a freeze it asks QNX which thread the UI waits on and names it ("The UI thread was blocked on mediasvc"), and for all 8 planted bugs it writes a test that fails with the bug and passes without it. A text reading AI model reads every button, so the agent needs no knowledge of the app. [Check it](../../evidence/packages/8-G/T8-run.txt)
 
 ## In short
 
@@ -19,7 +19,7 @@ HMI Playtest Agent tests a touch screen app on QNX 8.0 by itself. It taps throug
 
 ## What it does
 
-Point it at a running app with one command. It explores the screens, checks each step against general bug rules (crash, freeze, dead button, cut text, overlap, slow response, memory growth, low contrast) and replays every candidate on a fresh copy of the app. A bug counts only when it repeats three times out of three. The report shows the bug, the shortest steps that cause it, the thread states and a test file. [README](../../README.md)
+Point the agent at a running app with one command. It explores the screens, checks each step against general bug rules (crash, freeze, dead button, cut text, overlap, slow response, memory growth, low contrast) and replays every candidate on a fresh copy of the app. A bug counts only when it repeats three times out of three. The report shows the bug, the shortest steps that cause it, the thread states and a test file. [README](../../README.md)
 
 ## How it was built
 
@@ -64,7 +64,7 @@ N/A
 
 ## Video guide
 
-- 0:00 The tester taps through the cockpit on the QNX guest.
+- 0:00 The agent taps through the cockpit on the QNX guest.
 - 0:15 The report for the clean app: no bugs.
 - 0:22 With the freeze planted, the report names Defrost and the blocked thread.
 - 0:42 The generated test fails with the bug and passes without it.

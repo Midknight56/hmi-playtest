@@ -26,7 +26,7 @@ bash film/make.sh
 bash film/make.sh check
 ```
 
-The capture uses only guest `l4-sol-b-1`. It starts with all cockpit switches off. It records the clean run, turns the freeze switch on, records the finding, and runs the generated test with the switch on and off. It stops the guest before encoding the film. If a capture stops early, the capture folder printed by the command holds the raw logs.
+The capture uses only guest `hmi-playtest-g31`. It starts with all cockpit switches off. It records the clean run, turns the freeze switch on, records the finding, and runs the generated test with the switch on and off. It stops the guest before encoding the film. If a capture stops early, the capture folder printed by the command holds the raw logs.
 
 The cockpit pictures come from the screen probe during each run. The tap rings use the coordinates in the same run's action history. The report is the page written during that capture. A hidden browser opens the Details section on that page. Terminal words are drawn from the timed terminal log. The edit shortens waits between outputs and holds each result for reading.
 

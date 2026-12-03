@@ -1,1 +1,2 @@
-PASS codelab: every command ran from a fresh clone; clean 0 findings, freeze found, test fails then passes (guest hmi-playtest-g34, 2 Dec 2026, 5 minutes). Command: codelab/check.sh <new machine name>
+PASS codelab: every command ran from a fresh clone; clean 0 findings, freeze found, test fails then passes (guest hmi-playtest-g65, 3 Dec 2026, 6 minutes, commit edaaaa8, 7 active QEMU guests on the PC at start and 4 at end). Command: codelab/check.sh <new machine name>
+Earlier pass: guest hmi-playtest-g34, 2 Dec 2026, 5 minutes.

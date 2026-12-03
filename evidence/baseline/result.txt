@@ -1,0 +1,11 @@
+Hand script baseline, run 1 of 1, 3 Dec 2026, commit 74745ee, on the host (no test machine started). Method and limits: METHOD.md, committed before this run. Command: python scripts/hand-baseline.py
+test_crash.py: 19 lines, 4 inputs, 2 screen points
+test_cut_text.py: 17 lines, 2 inputs, 1 screen points
+test_dead_button.py: 21 lines, 6 inputs, 3 screen points
+test_freeze.py: 19 lines, 4 inputs, 2 screen points
+test_low_contrast.py: 17 lines, 2 inputs, 1 screen points
+test_memory_growth.py: 21 lines, 6 inputs, 2 screen points
+test_overlap.py: 17 lines, 2 inputs, 1 screen points
+test_slow_response.py: 19 lines, 4 inputs, 2 screen points
+By hand: 150 lines, 30 inputs and 14 screen points (28 numbers) for 8 bugs.
+With the agent: 0 lines, 0 screen points, 1 command.

@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 output=$1
 mode=${2:-auto}
-machine=l4-sol-a-1
+machine=hmi-playtest-g1
 probe=tests/firstchecks/C1
 mkdir -p "$output"
 

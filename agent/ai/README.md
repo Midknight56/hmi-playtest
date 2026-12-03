@@ -17,7 +17,7 @@ python3 -m venv build/venv
 build/venv/bin/python -m pip install ".[test]"
 source ~/qnx800/qnxsdp-env.sh
 bash scripts/build.sh
-bash tests/target/T9.sh l4-sol-c-6
+bash tests/target/T9.sh hmi-playtest-g7
 ```
 
 T9 first checks the planted freeze on three fresh replays. It starts a fresh app before each trial. Both runs use the same test switch, seed and budget of 60 inputs for each of ten seeds. A tap uses two inputs. T9 counts up to the first recorded sign of the freeze. It repeats each distinct path that found the freeze three times from a fresh reset. A result above 60 means the run missed the freeze within its budget.

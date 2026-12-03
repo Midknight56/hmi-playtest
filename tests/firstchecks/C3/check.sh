@@ -3,7 +3,7 @@ QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/tools/qvm}
 set -eo pipefail
 
 source_dir=$(cd "$(dirname "$0")" && pwd)
-machine=l4-sol-c-1
+machine=hmi-playtest-g3
 build_dir=$(mktemp -d)
 trap 'rm -f -- "$build_dir/server" "$build_dir/client" "$build_dir/probe" "$build_dir/output"; rmdir -- "$build_dir"' EXIT
 

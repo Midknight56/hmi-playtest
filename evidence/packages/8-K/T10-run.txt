@@ -1,10 +1,10 @@
-bash tests/target/T10.sh l4-sol-b-20
-0 findings. Report at build/T10/l4-sol-b-20/clean/index.html.
+bash tests/target/T10.sh hmi-playtest-g9
+0 findings. Report at build/T10/hmi-playtest-g9/clean/index.html.
 PASS T10 clean: exit 0
-1 finding. Report at build/T10/l4-sol-b-20/freeze/index.html.
+1 finding. Report at build/T10/hmi-playtest-g9/freeze/index.html.
 PASS T10 freeze: exit 1
 PASS T10: clean report is empty and freeze report identifies Defrost
-l4-sol-b-20      inactive 22250
+hmi-playtest-g9      inactive 22250
 
 15 steps before shortening. 2 steps after.
 Tap Climate

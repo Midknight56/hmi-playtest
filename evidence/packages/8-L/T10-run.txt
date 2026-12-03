@@ -25,8 +25,8 @@ Executing desktop-file-utils-0.28-r0.trigger
 Executing gtk-update-icon-cache-3.24.52-r0.trigger
 OK: 3669.2 MiB in 650 packages
 /system/bin/ld: /usr/lib/libpangoft2-1.0.so.0: warning: The 'mktemp' function is dangerous. Use 'mkstemp' instead.
-0 findings. Report at build/T10/l4-lead-12/clean/index.html.
+0 findings. Report at build/T10/hmi-playtest-g32/clean/index.html.
 PASS T10 clean: exit 0
-1 finding. Report at build/T10/l4-lead-12/freeze/index.html.
+1 finding. Report at build/T10/hmi-playtest-g32/freeze/index.html.
 PASS T10 freeze: exit 1
 PASS T10: clean report is empty and freeze report identifies Defrost

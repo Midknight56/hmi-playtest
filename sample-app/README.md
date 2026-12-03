@@ -9,8 +9,8 @@ Run from the repository root in WSL. Use a fresh guest for each command. The tes
 ```bash
 source ~/qnx800/qnxsdp-env.sh
 bash scripts/build.sh
-bash tests/target/T5.sh l4-sol-d-1 --frames sample-app/evidence/screens
-bash tests/target/T5.sh l4-sol-d-2 --switches
+bash tests/target/T5.sh hmi-playtest-g4 --frames sample-app/evidence/screens
+bash tests/target/T5.sh hmi-playtest-g5 --switches
 ```
 
 T5 sends taps through the probe and checks that each change is visible. The clean tour also restarts the app and checks the opening view and climate defaults. The switch checks run each trigger in isolation. T5 stops its guest at exit.
@@ -34,7 +34,7 @@ The tour steps are in `tour.py`. The five clean frames captured through the prob
 The shared helper starts the virtual display and probe and prints the probe port. Install the app once per guest. Call reset before each replay. Reset stops the prior app and media service and prints the new app process ID after the first paint. It starts with every switch off unless you specify switches again.
 
 ```bash
-name=l4-sol-d-3
+name=hmi-playtest-g6
 port=$(bash scripts/target-up.sh "$name") || exit 1
 trap 'qvm down "$name"' EXIT
 bash sample-app/install.sh "$name"

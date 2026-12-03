@@ -2,7 +2,7 @@
 QVM=${QVM:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/tools/qvm}
 set -euo pipefail
 
-vm=${1:-l4-sol-b-1}
+vm=${1:-hmi-playtest-g2}
 remote=/tmp/c2
 
 if ! "$QVM" ssh "$vm" "test -x $remote/plain"; then

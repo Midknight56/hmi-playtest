@@ -43,7 +43,17 @@ int pp_drop_privileges(uid_t uid, gid_t gid) {
     if (ConnectClientInfo(-1, &self, 0) < 0) return drop_error("read credentials", errno);
     const struct _cred_info *cred = &self.cred;
     if (!uid || !gid || cred->ruid != uid || cred->euid != uid || cred->suid != uid ||
-        cred->rgid != gid || cred->egid != gid || cred->sgid != gid || cred->ngroups != 1 || cred->grouplist[0] != log_group)
+        cred->rgid != gid || cred->egid != gid || cred->sgid != gid)
         return drop_error("verify credentials", EPERM);
+    /* Supplementary groups: only the logger group (the list may also repeat the primary group). */
+    gid_t groups[8];
+    int count = getgroups(8, groups);
+    if (count < 0) return drop_error("read groups", errno);
+    int has_log = 0;
+    for (int i = 0; i < count; ++i) {
+        if (groups[i] == log_group) has_log = 1;
+        else if (groups[i] != gid) return drop_error("verify groups", EPERM);
+    }
+    if (!has_log) return drop_error("verify groups", EPERM);
     return 0;
 }

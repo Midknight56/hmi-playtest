@@ -53,7 +53,8 @@ It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails.
 
 ## Honest limits
 
-- The bugs it found are planted in our own sample cockpit and our own sample media service. We tested only our own apps.
+- The bugs it found are planted in our own sample cockpit and our own sample media service.
+- We also ran it on gtk4-widget-factory, an app that ships in the QNX image: 60 taps, 1 screen, no confirmed findings. That app keeps its pages in one window, so the agent mapped them as one screen. Check it: [stock app run](evidence/stock-app/README.txt).
 - It runs on QNX 8.0 in QEMU on x86_64. We have not run it on a real cockpit or on an ARM board.
 - An optional local language model can suggest the next tap. In our test it did not help: on 10 tries at a deep bug, the plain explorer reached it 1 time and the model 0 times. It is off by default and we make no claim for it. Check it: [model test](tests/target/explorewin/8-I3-t9-after.txt).
 - The probe runs as root on the test image, to open the display and input contexts.

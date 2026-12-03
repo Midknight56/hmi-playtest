@@ -13,7 +13,7 @@ The sample cockpit will have a switch for each planted bug. A clean tour with th
 ## Decisions
 
 * The guest uses its virtual display configuration. No desktop window or GPU setup is needed.
-* On the disposable test image the probe runs as root to open the privileged display and input provider contexts. The test window runs as the regular guest user.
+* On the disposable test image the probe starts as root to open the privileged display and input provider contexts, then drops to the system logger's ordinary account (user 21) with a locked list of abilities before it serves any request. The test window runs as the regular guest user.
 * Our native probe reads the display, delivers input and will gather facts. A single connection carries all three. The planned local device is `/dev/playprobe`.
 * The host reads text using optical character recognition. Plain rules decide findings. An optional local model or a model using the user's own key suggests actions. The judge can use the plain policy.
 * Run tests against our own app or open source apps built for the test. Report app behavior. Measure our code.

@@ -2,13 +2,24 @@
 #include "probe.h"
 #include <arpa/inet.h>
 #include <errno.h>
+#include <inttypes.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <sys/types.h>
 #include <unistd.h>
+
+int pp_drop_privileges(uid_t uid, gid_t gid);
+
+static uintmax_t parse_id(const char *text, uintmax_t limit) {
+    if (!*text || text[strspn(text, "0123456789")]) return 0;
+    errno = 0;
+    uintmax_t id = strtoumax(text, NULL, 10);
+    return errno || id >= limit ? 0 : id;
+}
 
 static int transfer(int fd, uint8_t *p, size_t size, int writing) {
     while (size) {
@@ -73,7 +84,27 @@ static void serve(int fd, pp_screen *s) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    /* The system logger's own ordinary account (slogger2 -U 21:21 on the quick start image):
+     * log buffers are owned by it and readable by no group, so the probe reads app logs as it. */
+    uid_t uid = 21;
+    gid_t gid = 21;
+    int as_root = argc == 2 && strcmp(argv[1], "--as-root") == 0;
+    if (!as_root) {
+        for (int i = 1; i < argc; i += 2) {
+            if (i + 1 < argc && strcmp(argv[i], "--uid") == 0) {
+                uid = (uid_t)parse_id(argv[i + 1], (uid_t)-1);
+                if (uid) continue;
+            } else if (i + 1 < argc && strcmp(argv[i], "--gid") == 0) {
+                gid = (gid_t)parse_id(argv[i + 1], (gid_t)-1);
+                if (gid) continue;
+            }
+            fprintf(stderr, "Usage: %s [--uid ID] [--gid ID] or %s --as-root\n",
+                    argv[0], argv[0]);
+            return 1;
+        }
+    }
+
     signal(SIGPIPE, SIG_IGN);
     pp_screen screen;
     int err = pp_screen_open(&screen);
@@ -88,6 +119,9 @@ int main(void) {
         perror("Open probe socket");
         return 1;
     }
+    /* The dumper subscription is opened by its constructor before main. */
+    if (!as_root && pp_drop_privileges(uid, gid)) return 1;
+
     for (;;) {
         int client = accept(fd, NULL, NULL);
         if (client < 0 && errno == EINTR) continue;

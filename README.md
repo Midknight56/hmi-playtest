@@ -6,7 +6,7 @@ Screen test tools give a script eyes and hands, and a person still writes every 
 
 ## Judging criteria at a glance
 
-**Technological Implementation.** A native probe runs on the QNX guest. It reads the Screen display, sends touch input, and reads process facts with `devctl` on `/proc` (thread states, the process a thread is blocked on, memory maps), crash notices and the app's log. One socket carries all of it, and a resource manager serves the same probe at `/dev/playprobe`. In 1000 tap pairs the touch landed with a largest error of 0 pixels. The host explores, checks every screen with plain code rules, replays each candidate 3 times on a fresh app, and shortens the steps. The full gate passed 10 of 11 rows on a fresh guest; the 11th row is a claim we do not make (see Honest limits). Check it: [probe facts](probe/qnx/procfs.c), [touch input](probe/qnx/inject.c), [1000 taps](evidence/packages/8-B-T3.txt), [gate table](evidence/gate/gate-2026-12-02.md).
+**Technological Implementation.** A native probe runs on the QNX guest. It drops to an ordinary user with a [locked list of abilities](probe/qnx/privilege.c). It reads the Screen display, sends touch input, and reads process facts with `devctl` on `/proc` (thread states, the process a thread is blocked on, memory maps), crash notices and the app's log. One socket carries all of it, and a resource manager serves the same probe at `/dev/playprobe`. In 1000 tap pairs the touch landed with a largest error of 0 pixels. The host explores, checks every screen with plain code rules, replays each candidate 3 times on a fresh app, and shortens the steps. The full gate passed 11 of 11 rows on a fresh guest, with the probe as an ordinary user. Check it: [probe facts](probe/qnx/procfs.c), [touch input](probe/qnx/inject.c), [1000 taps](evidence/packages/8-B-T3.txt), [gate table](evidence/gate/gate-2026-12-03.md).
 
 **Design.** One command runs the whole test and writes one page. Each bug gets one line in plain words, a before and after picture, replay steps named by the button text ("Tap Climate", "Tap Defrost"), the QNX evidence folded under Details, a clip and the generated test. The planted freeze went from 15 steps to 2. On the clean app the same command writes an empty report and exits 0. Check it: [freeze report](evidence/packages/8-L/T10-freeze.png), [clean report](evidence/packages/8-L/T10-clean.png), [run log](evidence/packages/8-L/T10-run.txt).
 
@@ -29,7 +29,7 @@ scripts/build.sh
 scripts/gate.sh playtest-check
 ```
 
-The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. The last full run took 27 minutes ([gate table](evidence/gate/gate-2026-12-02.md)).
+The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. The full run on 2 Dec took 27 minutes ([gate table](evidence/gate/gate-2026-12-02.md)).
 
 To test one app with one command:
 
@@ -49,7 +49,7 @@ It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails (
 | All 5 screens reached in 10 inputs | [receipt](tests/target/explorewin/8-I2-t6-after.txt) |
 | Freeze cut from 15 steps to 2, with the blocked thread named | [receipt](evidence/packages/8-L/T10-freeze.txt) |
 | Clean app gives an empty report | [receipt](evidence/packages/8-L/T10-clean.png) |
-| Gate: 10 of 11 rows green, the 11th not claimed | [receipt](evidence/gate/gate-2026-12-02.md) |
+| Gate: 11 of 11 rows green, probe as an ordinary user | [receipt](evidence/gate/gate-2026-12-03.md) |
 
 ## Honest limits
 
@@ -57,7 +57,7 @@ It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails (
 - We also ran it on gtk4-widget-factory, an app that ships in the QNX image: 60 taps, 1 screen, no confirmed findings. That app keeps its pages in one window, so the agent mapped them as one screen. Check it: [stock app run](evidence/stock-app/README.txt).
 - It runs on QNX 8.0 in QEMU on x86_64. We have not run it on a real cockpit or on an ARM board ([setup](BUILD.md)).
 - An optional local language model can suggest the next tap. In our test it did not help: on 10 tries at a deep bug, the plain explorer reached it 1 time and the model 0 times. It is off by default and we make no claim for it. Check it: [model test](tests/target/explorewin/8-I3-t9-after.txt).
-- The probe runs as root on the test image, to open the display and input contexts.
+- The probe drops to an ordinary user with a [locked list of abilities](probe/qnx/privilege.c) after setup. It runs as the system logger's own account ([user 21](probe/qnx/main.c)), the only ordinary user that can read app logs on the image.
 
 Sources: [RapidOCR](https://github.com/RapidAI/RapidOCR) · [Qwen3 4B Instruct 2507 model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) · [GTK 4](https://gitlab.gnome.org/GNOME/gtk) · [list](docs/research/sources.md)
 

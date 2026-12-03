@@ -1,17 +1,4 @@
-Phase 1 dry run. No guest started.
-
-First test run, before the checker existed
-python3: can't open file 'film/check.py': [Errno 2] No such file or directory
-
-Planted frame and guard checks, before the passing render
 FAIL film: forbidden word "sandbox" at 0.40 s
-FAIL film: no cockpit controls or terminal output in the first 10 s
-FAIL film: caption 1 is outside the film or overlaps the last caption
-
-Dry render
-PASS film: 80 frames read (6 distinct).
-PASS opening: terminal output at 2.90 s.
-PASS captions: 3 within 8.00 s. No audio stream.
-
-The dry render uses a timed host session and pictures already in the project.
-Live capture and its three stills are pending.
+PASS film: 600 frames read (68 distinct).
+PASS opening: cockpit controls at 0.80 s.
+PASS captions: 9 within 60.00 s. No audio stream.

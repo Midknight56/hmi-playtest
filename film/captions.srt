@@ -1,0 +1,35 @@
+1
+00:00:00,800 --> 00:00:15,000
+The tester explores the cockpit. Each ring marks a tap.
+
+2
+00:00:15,000 --> 00:00:22,000
+One command checks the clean cockpit and finds no bugs.
+
+3
+00:00:22,000 --> 00:00:26,000
+With the freeze switch on, a tap on Defrost stalls the screen.
+
+4
+00:00:26,000 --> 00:00:34,000
+The report shows the screen before and after the tap.
+
+5
+00:00:34,000 --> 00:00:37,500
+Two taps reproduce the freeze.
+
+6
+00:00:37,500 --> 00:00:42,000
+The thread record shows what the cockpit was waiting for.
+
+7
+00:00:42,000 --> 00:00:48,500
+The generated test fails with the freeze switch on.
+
+8
+00:00:48,500 --> 00:00:55,000
+The same test passes with the switch off.
+
+9
+00:00:55,000 --> 00:01:00,000
+Results from the full project checks.

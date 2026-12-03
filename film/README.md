@@ -2,6 +2,8 @@
 
 The film is one minute long and silent. The captions ship as a separate file.
 
+The current film was made on 3 Dec 2026 at 1:14 AM, before the relay (commit 647a61b). In it the host reaches the probe on the probe's own network port. The shipped build sends every host request through the relay and `/dev/playprobe`; the screens and steps are the same.
+
 ## Phase 1
 
 Run both commands in the project folder under Ubuntu 24.04.

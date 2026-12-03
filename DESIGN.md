@@ -1,6 +1,6 @@
 # HMI Playtest Agent
 
-The tester explores an app without a person writing each test. It combines pixels with QNX process facts and writes a replay test for each confirmed bug. OpticNerve gives a script author display and input access. Its output is a bug report with steps, a clip, system evidence and a test.
+The tester explores an app without a person writing each test. It combines pixels with QNX process facts and writes a replay test for each confirmed bug. Its output is a bug report with steps, a clip, system evidence and a test.
 
 ## People and flow
 
@@ -24,7 +24,8 @@ The sample cockpit has a switch for each planted bug. A clean tour with the swit
 | Path | Purpose |
 | --- | --- |
 | `probe/core/` | Portable C format and tile hashes |
-| `probe/qnx/` | Socket server, Screen adapters and fact sources |
+| `probe/qnx/` | Resource manager at `/dev/playprobe`, Screen adapters and fact sources |
+| `probe/relay/` | Relay that passes each host request to `/dev/playprobe` |
 | `agent/probe_client.py` | Host connection and typed message values |
 | `agent/perception/`, `agent/map.py`, `agent/explorer.py` | Widgets, stable views and action history |
 | `agent/oracles/`, `agent/shrink.py`, `agent/testgen.py` | Findings, confirmation and test output |
@@ -35,7 +36,7 @@ The sample cockpit has a switch for each planted bug. A clean tour with the swit
 
 ## Wire format 0.1
 
-`probe/core/proto.h` owns the format. One client sends one request at a time on TCP port 8000 in the guest. Every reply echoes the request sequence. The header has 16 bytes. It contains four magic bytes `HMIT`, two version bytes `0,1`, a two byte message type, a four byte body length and a four byte sequence. Integers use network byte order. The body limit is 64 MiB. A bad header or an oversized request closes the stream.
+`probe/core/proto.h` owns the format. The probe opens no network port. The host sends one request at a time to the relay, which writes each request to `/dev/playprobe` as one write and reads back the whole reply. Every reply echoes the request sequence. The header has 16 bytes. It contains four magic bytes `HMIT`, two version bytes `0,1`, a two byte message type, a four byte body length and a four byte sequence. Integers use network byte order. The body limit is 64 MiB. A bad header or an oversized request closes the stream.
 
 | Request | Reply |
 | --- | --- |

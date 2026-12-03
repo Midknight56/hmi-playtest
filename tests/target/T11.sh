@@ -22,17 +22,17 @@ trap 'exit 143' TERM
 users=$("$QVM" sudo "$name" 'pidin -p playprobe -F "%a %U %V %W %X %Y %Z"')
 if ! pid=$(awk '
     $1 ~ /^[0-9]+$/ {
-        if (NF != 7 || $2 != 89 || $3 != 89 || $4 != 89 ||
-            $5 != 89 || $6 != 89 || $7 != 89) wrong = 1
+        if (NF != 7 || $2 != 21 || $3 != 21 || $4 != 21 ||
+            $5 != 21 || $6 != 21 || $7 != 21) wrong = 1
         if (pid && pid != $1) wrong = 1
         pid = $1
     }
     END { if (!pid || wrong) exit 1; print pid }
 ' <<<"$users"); then
-    printf 'T11 expected probe user and group IDs of 89\n%s\n' "$users" >&2
+    printf 'T11 expected probe user and group IDs of 21\n%s\n' "$users" >&2
     exit 1
 fi
-echo 'PASS T11: probe runs with user and group IDs of 89'
+echo 'PASS T11: probe runs with user and group IDs of 21 (the system logger account)'
 
 # A dash in the second flag position means the ordinary user cannot use it.
 # L in the third position means the setting is locked.

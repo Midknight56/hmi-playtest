@@ -7,9 +7,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#ifndef PP_LOG_GROUP
-#define PP_LOG_GROUP 21
-#endif
 
 static int drop_error(const char *step, int error) {
     fprintf(stderr, "Drop probe privileges (%s): %s\n", step, strerror(error));
@@ -32,10 +29,7 @@ int pp_drop_privileges(uid_t uid, gid_t gid) {
         deny | PROCMGR_AID_EOL);
     if (error) return drop_error("lock abilities", error);
 
-    /* One extra group: the system logger's (slogger2 -U 21:21 on the quick start image). Its log
-     * buffers are group readable, so the probe reads the app's log without root. */
-    const gid_t log_group = PP_LOG_GROUP;
-    if (setgroups(1, &log_group)) return drop_error("setgroups", errno);
+    if (setgroups(0, NULL)) return drop_error("setgroups", errno);
     if (setgid(gid)) return drop_error("setgid", errno);
     if (setuid(uid)) return drop_error("setuid", errno);
 
@@ -45,15 +39,11 @@ int pp_drop_privileges(uid_t uid, gid_t gid) {
     if (!uid || !gid || cred->ruid != uid || cred->euid != uid || cred->suid != uid ||
         cred->rgid != gid || cred->egid != gid || cred->sgid != gid)
         return drop_error("verify credentials", EPERM);
-    /* Supplementary groups: only the logger group (the list may also repeat the primary group). */
+    /* No supplementary groups (the list may repeat the primary group). */
     gid_t groups[8];
     int count = getgroups(8, groups);
     if (count < 0) return drop_error("read groups", errno);
-    int has_log = 0;
-    for (int i = 0; i < count; ++i) {
-        if (groups[i] == log_group) has_log = 1;
-        else if (groups[i] != gid) return drop_error("verify groups", EPERM);
-    }
-    if (!has_log) return drop_error("verify groups", EPERM);
+    for (int i = 0; i < count; ++i)
+        if (groups[i] != gid) return drop_error("verify groups", EPERM);
     return 0;
 }

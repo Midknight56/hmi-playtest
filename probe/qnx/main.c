@@ -85,8 +85,10 @@ static void serve(int fd, pp_screen *s) {
 }
 
 int main(int argc, char **argv) {
-    uid_t uid = 89;
-    gid_t gid = 89;
+    /* The system logger's own ordinary account (slogger2 -U 21:21 on the quick start image):
+     * log buffers are owned by it and readable by no group, so the probe reads app logs as it. */
+    uid_t uid = 21;
+    gid_t gid = 21;
     int as_root = argc == 2 && strcmp(argv[1], "--as-root") == 0;
     if (!as_root) {
         for (int i = 1; i < argc; i += 2) {

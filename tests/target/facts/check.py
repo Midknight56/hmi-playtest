@@ -23,8 +23,9 @@ def wait_for(description, read, matches):
 
 def run(name, port):
     def guest(command):
+        # The fixtures run as the ordinary guest user, like a real app; the probe reads them as user 89.
         return subprocess.check_output(
-            [QVM, "sudo", name, command], text=True, timeout=15,
+            [QVM, "ssh", name, command], text=True, timeout=15,
         )
 
     def ready(path):

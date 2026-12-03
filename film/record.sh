@@ -57,7 +57,7 @@ live() {
     local base=$1 stage
     owned=0
     export QVM=$repo/tools/qvm
-    export FILM_GUEST=${PLAYTEST_FILM_VM:-hmi-playtest-g31}
+    export FILM_GUEST=${PLAYTEST_FILM_VM:-hmi-playtest-g50}
     exec 9>"$base/live.lock"
     flock -n 9 || { echo 'A film capture already owns the guest slot.' >&2; return 1; }
     if "$QVM" list | awk -v name="$FILM_GUEST" \

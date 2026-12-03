@@ -43,19 +43,29 @@ def _tap_ends_at(history: tuple[Step, ...], end: int) -> bool:
             and _point(down) == _point(up))
 
 
-def blocked_peer(facts: Facts, pid: int, ui_tid: int) -> int | None:
-    for thread in facts["threads"]:
-        peer = thread["blocked_on_pid"]
-        if (thread["pid"] == pid and thread["tid"] == ui_tid
-                and thread["state"] in WAITING_STATES and peer and peer != pid):
-            return peer
-    return None
+def blocked_thread(facts: Facts, pid: int, ui_tid: int | None = None) -> tuple[int, int] | None:
+    """Return (thread, peer process) for a thread of the app waiting on another process.
+
+    With no ui_tid, any thread of the app counts, lowest thread ID first: the caller only asks while
+    the frame did not change, so the waiting thread is the one holding the screen."""
+    waiting = sorted(
+        (thread["tid"], thread["blocked_on_pid"]) for thread in facts["threads"]
+        if thread["pid"] == pid and (ui_tid is None or thread["tid"] == ui_tid)
+        and thread["state"] in WAITING_STATES
+        and thread["blocked_on_pid"] and thread["blocked_on_pid"] != pid
+    )
+    return waiting[0] if waiting else None
+
+
+def blocked_peer(facts: Facts, pid: int, ui_tid: int | None = None) -> int | None:
+    found = blocked_thread(facts, pid, ui_tid)
+    return found[1] if found else None
 
 
 class BugOracle(Oracle):
     """Evaluate public observations for one app process during an exploration."""
 
-    def __init__(self, pid: int, *, response_limit_ms: int = 1000, ui_tid: int = 1):
+    def __init__(self, pid: int, *, response_limit_ms: int = 1000, ui_tid: int | None = None):
         if response_limit_ms < 0:
             raise ValueError("The response limit cannot be negative")
         self.pid = pid
@@ -166,13 +176,15 @@ class BugOracle(Oracle):
             down = history[-2]
             origin = down.before
             still = step.after.frame.frame_id == step.before.frame.frame_id
-            peer = blocked_peer(step.facts, self.pid, self.ui_tid)
+            found = blocked_thread(step.facts, self.pid, self.ui_tid)
+            peer = found[1] if found else None
             if still and peer:
+                who = "The UI thread" if found[0] == 1 else f"Thread {found[0]}"
                 name = next((proc["name"] for proc in step.facts["processes"]
                              if proc["pid"] == peer and proc["name"]), f"process {peer}")
                 label = self._action_label(origin, step.action)
                 yield ("freeze", origin, f"{label} froze the screen for {step.elapsed_ms / 1000:g} s. "
-                       f"The UI thread was blocked on {name}.")
+                       f"{who} was blocked on {name}.")
             elif self._new_frame(down, step) and step.elapsed_ms > self.response_limit_ms:
                 label = self._action_label(origin, step.action)
                 yield ("slow_response", origin, f"{label} took {step.elapsed_ms} ms to show a new frame. "

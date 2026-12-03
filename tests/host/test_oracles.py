@@ -60,13 +60,29 @@ class OracleTest(unittest.TestCase):
         blocked = {"pid": PID, "tid": 1, "state": "STATE_REPLY", "blocked_on_pid": PEER}
         self.assertEqual(rules.check(tap(after_facts=facts(threads=[blocked]))), ())
         for thread in ({**blocked, "blocked_on_pid": PID}, {**blocked, "state": "STATE_RECEIVE"},
-                       {**blocked, "tid": 2}):
+                       {**blocked, "pid": PEER}):
             self.assertEqual(rules.check(tap(START, 4200, after_facts=facts(threads=[thread]))),
                              ())
         bug, = rules.check(tap(START, 4200, after_facts=facts(threads=[blocked])))
         self.assertEqual((bug.kind, bug.screen), ("freeze", START.key))
         self.assertIn("4.2 s", bug.summary)
         self.assertIn("mediasvc", bug.summary)
+
+    def test_freeze_finds_the_waiting_thread_when_it_is_not_thread_1(self):
+        idle = {"pid": PID, "tid": 1, "state": "STATE_RECEIVE", "blocked_on_pid": None}
+        waiting = {"pid": PID, "tid": 3, "state": "STATE_REPLY", "blocked_on_pid": PEER}
+        bug, = BugOracle(PID).check(tap(START, 4200, after_facts=facts(threads=[idle, waiting])))
+        self.assertEqual(bug.kind, "freeze")
+        self.assertIn("Thread 3 was blocked on mediasvc", bug.summary)
+        # A fixed thread ID still limits the rule to that thread.
+        self.assertEqual(BugOracle(PID, ui_tid=1).check(
+            tap(START, 4200, after_facts=facts(threads=[idle, waiting]))), ())
+
+    def test_freeze_on_thread_1_keeps_the_ui_thread_wording(self):
+        blocked = {"pid": PID, "tid": 1, "state": "STATE_REPLY", "blocked_on_pid": PEER}
+        other = {"pid": PID, "tid": 4, "state": "STATE_SEND", "blocked_on_pid": PEER}
+        bug, = BugOracle(PID).check(tap(START, 4200, after_facts=facts(threads=[other, blocked])))
+        self.assertIn("The UI thread was blocked on mediasvc", bug.summary)
 
     def test_slow_response_uses_configured_limit_and_requires_a_new_frame(self):
         self.assertEqual(BugOracle(PID).check(tap(END, 1000)), ())

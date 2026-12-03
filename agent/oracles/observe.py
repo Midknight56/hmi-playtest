@@ -15,7 +15,7 @@ class ObservationClient:
     Keep waiting for a visible response when that is the only new frame.
     """
 
-    def __init__(self, probe: ProbeClient, *, response_window_ms: int = 2200, ui_tid: int = 1):
+    def __init__(self, probe: ProbeClient, *, response_window_ms: int = 2200, ui_tid: int | None = None):
         if response_window_ms < 1:
             raise ValueError("The response window must be positive")
         self.probe = probe

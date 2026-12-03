@@ -5,7 +5,7 @@ Finds bugs in touch screen apps on QNX with no test scripts, names the blocked t
 
 ## Judging criteria at a glance
 
-**Technological Implementation.** A native probe on the QNX guest reads the Screen display, sends touch input and reads thread states from `/proc` with `devctl`. In 1,000 tap pairs every touch landed on its exact pixel. [Check it](../../evidence/packages/8-B-T3.txt)
+**Technological Implementation.** A native probe on the QNX guest reads the Screen display, sends touch input and reads thread states from `/proc` with `devctl`. In 1000 tap pairs every touch landed on its exact pixel. [Check it](../../evidence/packages/8-B-T3.txt)
 
 **Design.** One command tests the app and writes one page: each bug in plain words, before and after pictures, replay steps named by the button text, the QNX evidence and the generated test. The planted freeze was cut from fifteen taps to 2. [Check it](../../evidence/packages/8-L/T10-freeze.png)
 

@@ -2,21 +2,21 @@
 
 An automatic tester for touch screen apps on QNX 8.0. Nobody writes the tests. It explores the app by itself, tells why the screen went wrong from QNX's own process facts, and writes a test for each bug it confirms.
 
-Screen test tools give a script eyes and hands, and a person still writes every script. This agent writes no script up front. It finds the bug, proves it 3 times out of 3, cuts the steps down, and hands back a report and a test that fails until the bug is fixed.
+Screen test tools give a script eyes and hands, and a person still writes every script. This agent writes no script up front. It finds the bug, proves it [3 times out of 3](agent/shrink.py), cuts the steps down, and hands back a report and a test that fails until the bug is fixed.
 
 ## Judging criteria at a glance
 
-**Technological Implementation.** A native probe runs on the QNX guest. It reads the Screen display, sends touch input, and reads process facts with `devctl` on `/proc` (thread states, the process a thread is blocked on, memory maps), crash notices and the app's log. One socket carries all of it, and a resource manager serves the same probe at `/dev/playprobe`. In 1,000 tap pairs the touch landed with a largest error of 0 pixels. The host explores, checks every screen with plain code rules, replays each candidate 3 times on a fresh app, and shortens the steps. The full gate passed 10 of 11 rows on a fresh guest; the 11th row is a claim we do not make (see Honest limits). Check it: [probe facts](probe/qnx/procfs.c), [touch input](probe/qnx/inject.c), [1,000 taps](evidence/packages/8-B-T3.txt), [gate table](evidence/gate/gate-2026-12-02.md).
+**Technological Implementation.** A native probe runs on the QNX guest. It reads the Screen display, sends touch input, and reads process facts with `devctl` on `/proc` (thread states, the process a thread is blocked on, memory maps), crash notices and the app's log. One socket carries all of it, and a resource manager serves the same probe at `/dev/playprobe`. In 1000 tap pairs the touch landed with a largest error of 0 pixels. The host explores, checks every screen with plain code rules, replays each candidate 3 times on a fresh app, and shortens the steps. The full gate passed 10 of 11 rows on a fresh guest; the 11th row is a claim we do not make (see Honest limits). Check it: [probe facts](probe/qnx/procfs.c), [touch input](probe/qnx/inject.c), [1000 taps](evidence/packages/8-B-T3.txt), [gate table](evidence/gate/gate-2026-12-02.md).
 
 **Design.** One command runs the whole test and writes one page. Each bug gets one line in plain words, a before and after picture, replay steps named by the button text ("Tap Climate", "Tap Defrost"), the QNX evidence folded under Details, a clip and the generated test. The planted freeze went from 15 steps to 2. On the clean app the same command writes an empty report and exits 0. Check it: [freeze report](evidence/packages/8-L/T10-freeze.png), [clean report](evidence/packages/8-L/T10-clean.png), [run log](evidence/packages/8-L/T10-run.txt).
 
-**Potential Impact.** Car cockpits and medical devices run touch screens on QNX, and their screens are tested by people who write and keep up scripts by hand. A freeze or a dead button found late costs a release. Screen faults do reach the road: in 2025 one carmaker recalled 1,076,138 vehicles because "a software error may cause the rearview camera image to delay, freeze, or not display" ([recall 25V315](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=25V315)). This agent gives a test engineer a bug list with the cause, not only a failed script. It works because QNX tells us exactly which thread waits on which process: our report says "Defrost froze the screen for 2.203 s. The UI thread was blocked on mediasvc." A pixel tool cannot write the second sentence. Check it: [freeze report](evidence/packages/8-L/T10-freeze.png).
+**Potential Impact.** Car cockpits and medical devices run touch screens on QNX, and their screens are tested by people who write and keep up scripts by hand. A freeze or a dead button found late costs a release. Screen faults do reach the road: in 2025 one carmaker recalled 1,076,138 vehicles because "a software error may cause the rearview camera image to delay, freeze, or not display" ([recall 25V315](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=25V315)). This agent gives a test engineer a bug list with the cause, not only a failed script. It works because QNX tells us exactly which thread waits on which process: our report says "Defrost froze the screen for 2.203 s. The UI thread was blocked on mediasvc." A pixel tool cannot write the second sentence. Check it: [freeze report](evidence/packages/8-L/T10-freeze.png), [report text](evidence/packages/8-L/T10-freeze.txt).
 
 **Innovation & AI Creativity.** Each bug comes with its cause and a test you can keep. When the screen freezes, the agent asks QNX which thread the UI waits on and names it: "The UI thread was blocked on mediasvc." For each of the 8 planted bugs it writes a test that fails with the bug on and passes with it off, 8 of 8. It needs no knowledge of the app: a text reading model finds every button by its label, and plain code rules judge every screen (crash, freeze, dead button, cut text, overlap, slow response, memory growth, low contrast). It found 8 of 8 bugs with 0 false alarms on the clean app and reached all 5 screens in 10 inputs. A language model that picks taps is an option we tested and do not claim (see Honest limits). Check it: [blocked thread named](evidence/packages/8-L/T10-freeze.png), [8 generated tests](evidence/packages/8-G/T8-run.txt), [8 of 8 found](evidence/packages/8-F/8-F-redo-target-final.log.txt), [5 screens in 10 inputs](tests/target/explorewin/8-I2-t6-after.txt).
 
 ## In short
 
-You point the agent at a touch screen app on a QNX 8.0 machine. It taps through the app, watches the screen and the QNX process facts, and confirms each bug by replaying it 3 times. You get a report page with the cause of each bug and a test you can keep. On our sample cockpit it found all 8 planted bugs and raised no false alarm on the clean app.
+You point the agent at a touch screen app on a QNX 8.0 machine. It taps through the app, watches the screen and the QNX process facts, and confirms each bug by [replaying it 3 times](agent/shrink.py). You get a report page with the cause of each bug and a test you can keep. On our sample cockpit it found all 8 planted bugs and raised no false alarm on the clean app ([receipt](evidence/packages/8-F/8-F-redo-target-final.log.txt)).
 
 ## Run it
 
@@ -29,7 +29,7 @@ scripts/build.sh
 scripts/gate.sh playtest-check
 ```
 
-The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. It takes about 30 minutes.
+The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. The last full run took 27 minutes ([gate table](evidence/gate/gate-2026-12-02.md)).
 
 To test one app with one command:
 
@@ -37,19 +37,19 @@ To test one app with one command:
 build/venv/bin/python -m agent run --machine playtest-1 --app "<command that starts the app>" --budget 60 --out build/report
 ```
 
-It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails.
+It exits 0 when it finds nothing, 1 when it finds bugs, and 2 when setup fails ([code](agent/__main__.py)).
 
 ## Check it
 
 | Claim | Where to look |
 | --- | --- |
-| Touch lands within 0 pixels in 1,000 tap pairs | `evidence/packages/8-B-T3.txt` |
-| 8 of 8 planted bugs found, 0 false alarms | `evidence/packages/8-F/8-F-redo-target-final.log.txt` |
-| 8 generated tests fail with the bug on and pass with it off | `evidence/packages/8-G/T8-run.txt` |
-| All 5 screens reached in 10 inputs | `tests/target/explorewin/8-I2-t6-after.txt` |
-| Freeze cut from 15 steps to 2, with the blocked thread named | `evidence/packages/8-L/T10-freeze.png` |
-| Clean app gives an empty report | `evidence/packages/8-L/T10-clean.png` |
-| Gate: 10 of 11 rows green, the 11th not claimed | `evidence/gate/gate-2026-12-02.md` |
+| Touch lands within 0 pixels in 1000 tap pairs | [evidence/packages/8-B-T3.txt](evidence/packages/8-B-T3.txt) |
+| 8 of 8 planted bugs found, 0 false alarms | [evidence/packages/8-F/8-F-redo-target-final.log.txt](evidence/packages/8-F/8-F-redo-target-final.log.txt) |
+| 8 generated tests fail with the bug on and pass with it off | [evidence/packages/8-G/T8-run.txt](evidence/packages/8-G/T8-run.txt) |
+| All 5 screens reached in 10 inputs | [tests/target/explorewin/8-I2-t6-after.txt](tests/target/explorewin/8-I2-t6-after.txt) |
+| Freeze cut from 15 steps to 2, with the blocked thread named | [evidence/packages/8-L/T10-freeze.txt](evidence/packages/8-L/T10-freeze.txt) |
+| Clean app gives an empty report | [evidence/packages/8-L/T10-clean.png](evidence/packages/8-L/T10-clean.png) |
+| Gate: 10 of 11 rows green, the 11th not claimed | [evidence/gate/gate-2026-12-02.md](evidence/gate/gate-2026-12-02.md) |
 
 ## Honest limits
 

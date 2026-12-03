@@ -1,0 +1,5 @@
+Text of the freeze report in T10-freeze.png (planted freeze in our sample cockpit), copied word for word:
+Freeze. Defrost froze the screen for 2.203 s. The UI thread was blocked on mediasvc.
+Replay steps: 1. Tap Climate 2. Tap Defrost
+15 steps before shortening. 2 steps after.
+Screen map: 5 screens, 60 observations.

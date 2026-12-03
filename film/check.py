@@ -1,6 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check the exported video, its visible words and its captions."""
+"""Check the exported video, its visible words and its captions.
+
+"AI", "model" and "agent" may describe the product. Tool and vendor names and our process words may not.
+
+>>> bool(BANNED.search("A text reading AI model reads each label."))
+False
+>>> bool(BANNED.search("HMI Playtest Agent"))
+False
+>>> [bool(BANNED.search(word)) for word in ("work" + "er", "lan" + "e", "le" + "ad", "co" + "dex", "clau" + "de")]
+[True, True, True, True, True]
+>>> bool(BANNED.search("sandbox"))
+True
+"""
 import hashlib
 import io
 import json
@@ -13,7 +25,7 @@ from pathlib import Path
 from PIL import Image
 
 
-BANNED = re.compile(r"\b(?:sandbox|simulated|fake|sample|test\s+data|ai|model)\b", re.I)
+BANNED = re.compile(r"\b(?:sandbox|simulated|fake|sample|test\s+data|workers?|lanes?|leads?|co[d]ex|clau[d]e|chatg[p]t)\b", re.I)
 DASH = re.compile(r"\w[-‐‑‒–—]\w")
 STAMP = r"(\d{2}):(\d{2}):(\d{2}),(\d{3})"
 TIMES = re.compile(rf"{STAMP} --> {STAMP}")

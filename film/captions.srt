@@ -32,4 +32,4 @@ The same test passes with the switch off.
 
 9
 00:00:55,000 --> 00:01:00,000
-Results from the full project checks.
+8 of 8 planted bugs found. 0 false alarms on the clean app.

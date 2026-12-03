@@ -55,7 +55,6 @@ planned_case T5 "Clean cockpit tour"
 planned_case T6 "Every cockpit screen reached"
 planned_case T7 "Each planted bug on and off"
 planned_case T8 "Generated tests reproduce and clear"
-planned_case T9 "Model adviser finds deep bugs in fewer actions (not claimed)"
 planned_case T10 "One command: clean app empty, planted freeze found"
 # Retain the shared result rows without reporting guest or boot times.
 mkdir -p evidence

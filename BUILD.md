@@ -62,6 +62,6 @@ On the stock image, port 8000 belongs to `qconn`. Release it in the disposable g
 
 The full automated skeleton uses `tools/qvm`. A second build target is available with `make aarch64`. The tested guest architecture is x86_64.
 
-## Optional: the tap adviser (row T9)
+## Optional: the tap adviser (not in the gate)
 
 The adviser is off by default and every other row runs without it. To run T9, start a local model server that accepts the [request format](https://docs.ollama.com/api/generate) on `127.0.0.1:11434`, with the model [`qwen3:4b-instruct-2507-q4_K_M`](https://ollama.com/library/qwen3) installed (about 2.5 GB, Apache 2.0). Set `PLAYTEST_ADVISER_PORT` if the server uses another port. Then run `bash tests/target/T9.sh <new machine name>`.

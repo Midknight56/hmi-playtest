@@ -5,7 +5,7 @@ categories: Tools & Debugging
 tags: intermediate
 platforms: QEMU, Windows (WSL)
 published: 2026-12-02
-status: draft
+status: published
 authors: Adrian Ferguson
 feedback_link: https://github.com/qnx/codelabs/issues
 
@@ -48,7 +48,7 @@ sudo apt install qemu-system-x86 qemu-utils sshpass python3-pil python3-venv
 Clone the repo, make a Python environment and build the probe and the sample cockpit.
 
 ```bash
-git clone <repo url> hmi-playtest
+git clone https://github.com/Midknight56/hmi-playtest.git hmi-playtest
 cd hmi-playtest
 python3 -m venv --system-site-packages build/venv
 build/venv/bin/python -m pip install -e ".[test]"

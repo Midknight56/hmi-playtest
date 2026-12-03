@@ -67,10 +67,9 @@ live_run() {
     still "$run" 0.9 cockpit
     still "$run" 29 report
     still "$run" 53 generated-test
-    {
-        cat "$base/dry/planted.log"
-        cat "$run/passing.log"
-    } > evidence/film/word-check.txt
+    cp -- "$run/passing.log" evidence/film/word-check.txt
+    # The check's own test: a planted bad frame must fail. Kept apart from the live receipt.
+    cp -- "$base/dry/planted.log" evidence/film/check-self-test.txt
     cp -- film/captions.srt "$base/captions.srt"
     cp -- "$run/hmi-playtest.mp4" "$run/export.mp4"
     mv -f -- "$run/export.mp4" "$base/hmi-playtest.mp4"

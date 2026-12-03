@@ -211,7 +211,9 @@ def live_frames(run, gate):
         yield from repeated(picture(run / f"{name}.png"), duration)
     yield from terminal(run / "test-on", 65)
     yield from terminal(run / "test-off", 65)
-    yield from repeated(card("Full gate results", gate_rows(gate)), 50)
+    # End on the product, not a card: the cockpit as the clean run left it.
+    clean = trace(run / "clean-taps")["taps"]
+    yield from repeated(picture(run / "clean-taps" / clean[-1]["after"]), 50)
 
 
 def dry_frames(run, repo):

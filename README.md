@@ -29,7 +29,7 @@ scripts/build.sh
 scripts/gate.sh playtest-check
 ```
 
-The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. The full run on 2 Dec took 27 minutes ([gate table](evidence/gate/gate-2026-12-02.md)).
+The gate starts a fresh QNX test machine, runs every row, stops the machine, and prints one table. The full run on 3 Dec took 24 minutes, with 11 test machines on the PC at the start ([gate table](evidence/gate/gate-2026-12-03.md)).
 
 To test one app with one command:
 

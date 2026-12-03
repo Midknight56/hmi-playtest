@@ -57,6 +57,7 @@ planned_case T7 "Each planted bug on and off"
 planned_case T8 "Generated tests reproduce and clear"
 planned_case T10 "One command: clean app empty, planted freeze found"
 planned_case T11 "Probe runs as an ordinary user with a locked list of abilities"
+planned_case T12 "Host requests pass only through /dev/playprobe"
 # Retain the shared result rows without reporting guest or boot times.
 mkdir -p evidence
 {

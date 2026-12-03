@@ -1,0 +1,14 @@
+T12 on the relay path, guest hmi-relay-g1, 3 Dec 2026, 1 active test machine at start:
+PASS T12: port 8000 belongs to the relay and the probe holds no network port
+PASS T12: the relay runs as user 21 with its abilities locked
+PASS T12: the host's 3 requests passed through /dev/playprobe (relay count 1 to 4)
+PASS T12: with the relay stopped the host gets no answer, so no other path exists
+rc=0
+
+T12 with the relay bypassed (PLAYPROBE_PATH=socket, the probe's own port), guest hmi-relay-g2, 3 Dec 2026, 4 active test machines at start:
+FAIL T12: the relay does not hold port 8000
+USER     COMMAND    PID   FD  PROTO  LOCAL ADDRESS         FOREIGN ADDRESS
+root     sshd       606234 8  tcp4   *:22                  *:*
+21       playprobe  938015 5  tcp4   *:8000                *:*
+root     vncserv    622620 3  tcp4   *:5900                *:*
+rc=1

@@ -89,6 +89,13 @@ int main(int argc, char **argv) {
      * log buffers are owned by it and readable by no group, so the probe reads app logs as it. */
     uid_t uid = 21;
     gid_t gid = 21;
+    /* The host reaches the probe through the relay (pprelay) and /dev/playprobe.
+     * --socket keeps the older direct TCP port 8000 for comparison runs. */
+    int use_socket = 0;
+    if (argc > 1 && strcmp(argv[argc - 1], "--socket") == 0) {
+        use_socket = 1;
+        --argc;
+    }
     int as_root = argc == 2 && strcmp(argv[1], "--as-root") == 0;
     if (!as_root) {
         for (int i = 1; i < argc; i += 2) {
@@ -99,7 +106,7 @@ int main(int argc, char **argv) {
                 gid = (gid_t)parse_id(argv[i + 1], (gid_t)-1);
                 if (gid) continue;
             }
-            fprintf(stderr, "Usage: %s [--uid ID] [--gid ID] or %s --as-root\n",
+            fprintf(stderr, "Usage: %s [--uid ID] [--gid ID] [--socket] or %s --as-root [--socket]\n",
                     argv[0], argv[0]);
             return 1;
         }
@@ -111,6 +118,13 @@ int main(int argc, char **argv) {
     if (err) { fprintf(stderr, "Open display: %s\n", strerror(err)); return 1; }
     err = pp_resmgr_start(&screen);
     if (err && err != ENOTSUP) { fprintf(stderr, "Register device: %s\n", strerror(err)); return 1; }
+    if (!use_socket) {
+        if (err) { fprintf(stderr, "Register device: %s\n", strerror(err)); return 1; }
+        /* The dumper subscription is opened by its constructor before main. */
+        if (!as_root && pp_drop_privileges(uid, gid)) return 1;
+        fprintf(stderr, "Serving /dev/playprobe only\n");
+        for (;;) pause();
+    }
     int fd = socket(AF_INET, SOCK_STREAM, 0), reuse = 1;
     struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = htons(8000),
                                .sin_addr.s_addr = htonl(INADDR_ANY)};

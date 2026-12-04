@@ -17,9 +17,12 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 SIZE = (1280, 720)
 FPS = 10
-BG = "#101a24"
-INK = "#f5f8fa"
-ACCENT = "#8de0d3"
+# Frame colours come from the cockpit palette. The QNX terminal itself stays black with light text.
+BG = "#232019"
+INK = "#f5efe6"
+ACCENT = "#ff7a1a"
+TRACE = "#ffb27a"
+TERMINAL = "#000000"
 FONTS = Path("/usr/share/fonts/truetype/dejavu")
 
 
@@ -84,9 +87,9 @@ def fitted(image, point=None):
         x = left + x * image.width / width
         y = top + y * image.height / height
         draw = ImageDraw.Draw(page)
-        draw.ellipse((x - 18, y - 18, x + 18, y + 18), outline="#11232a", width=7)
-        draw.ellipse((x - 16, y - 16, x + 16, y + 16), outline="#ffdc72", width=3)
-        draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill="#ffdc72")
+        draw.ellipse((x - 20, y - 20, x + 20, y + 20), outline="#1a1209", width=8)
+        draw.ellipse((x - 18, y - 18, x + 18, y + 18), outline=ACCENT, width=4)
+        draw.ellipse((x - 4, y - 4, x + 4, y + 4), fill=ACCENT)
     return page
 
 
@@ -98,10 +101,10 @@ def picture(path, point=None):
 def terminal_page(lines):
     page = Image.new("RGB", SIZE, BG)
     draw = ImageDraw.Draw(page)
-    draw.rectangle((24, 24, 1255, 695), fill="#172532", outline="#3a555e", width=2)
+    draw.rectangle((24, 24, 1255, 695), fill=TERMINAL, outline="#5c4f3d", width=2)
     face = font("Mono", 20)
     for row, line in enumerate(lines):
-        color = ACCENT if line.lstrip().startswith("+ ") else INK
+        color = TRACE if line.lstrip().startswith("+ ") else INK
         draw.text((56, 51 + row * 22), line, font=face, fill=color)
     return page
 
@@ -296,6 +299,7 @@ def report_shots(run, profile):
     command = ["bash", "-c", 'exec 3<&0 4>&1; exec "$@"', "browser",
                str(browser_path()), "--headless", "--mute-audio", "--disable-gpu",
                "--no-first-run", "--no-default-browser-check", "--force-device-scale-factor=1",
+               "--hide-scrollbars",
                "--remote-debugging-pipe", f"--user-data-dir={profile}", "about:blank"]
     with (run / "browser.log").open("wb") as log, subprocess.Popen(
         command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,
@@ -350,6 +354,13 @@ def report_shots(run, profile):
                 evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                 result = pipe.call("Page.captureScreenshot", {"format": "png"}, session)
                 (run / f"{name}.png").write_bytes(base64.b64decode(result["data"]))
+            # One full size picture of the report for a look review (1920 by 1080).
+            pipe.call("Emulation.setDeviceMetricsOverride",
+                      {"width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": False}, session)
+            evaluate("document.querySelector('details').open = false; window.scrollTo(0, 0)")
+            evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+            result = pipe.call("Page.captureScreenshot", {"format": "png"}, session)
+            (run / "look.png").write_bytes(base64.b64decode(result["data"]))
         finally:
             browser.stdin.close()
             try:

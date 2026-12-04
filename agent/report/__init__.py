@@ -45,6 +45,11 @@ def write_report(screens: ScreenMap, findings: Sequence[Finding], directory: Pat
         _finding_card(finding, directory, index, screen_ids, names, screens.steps, text)
         for index, finding in enumerate(findings, 1)
     ]
+    toc = "".join(
+        f'<a class="sub" href="#finding-{index}">{escape(finding.bug.kind.replace("_", " ").capitalize())}'
+        f'<small>{escape(finding.bug.summary)}</small></a>'
+        for index, finding in enumerate(findings, 1)
+    )
     report = directory / "index.html"
     report.write_text(
         f"""<!doctype html>
@@ -56,12 +61,17 @@ def write_report(screens: ScreenMap, findings: Sequence[Finding], directory: Pat
 <style>{STYLE}</style>
 </head>
 <body>
-<header class="masthead"><div class="wrap header-row">
+<header class="masthead"><div class="header-row">
   <div><p class="product">HMI Playtest</p><h1>Playtest report</h1></div>
   <nav aria-label="Report sections"><a href="#findings">Findings</a>
     <a href="#screens">Screen map</a></nav>
 </div></header>
-<main class="wrap">
+<div class="doc">
+<nav class="toc" aria-label="Contents"><p class="toc-label">Contents</p>
+  <a href="#findings">Confirmed findings</a>{toc}
+  <a href="#screens">Screen map</a>
+</nav>
+<main>
   <section aria-labelledby="findings">
     <div class="section-heading"><h2 id="findings">Confirmed findings</h2>
       <span class="count">{len(cards)} confirmed</span></div>
@@ -73,6 +83,7 @@ def write_report(screens: ScreenMap, findings: Sequence[Finding], directory: Pat
     {_screen_map(screens, screen_ids, names, text)}
   </section>
 </main>
+</div>
 </body>
 </html>
 """,

@@ -12,6 +12,9 @@ from agent.probe_client import Action, Facts, InputKind, Process
 from .visual import findings, widget_at, widget_label
 
 MIB = 1024 * 1024
+# Process memory moves by 128 to 192 KiB between two samples with no tap at all. A change of 1 MiB or
+# more is an app response; a smaller one is sampling noise. Leaks are measured in whole MiB.
+MEMORY_NOISE = MIB
 WAITING_STATES = {"STATE_SEND", "STATE_REPLY"}
 
 
@@ -75,6 +78,8 @@ class BugOracle(Oracle):
         self._last_count = 0
         self._reported: set[tuple[str, str]] = set()
         self._inspected: set[str] = set()
+        # The hang in progress: (thread, peer process). Taps made while it lasts are not new freezes.
+        self._hang: tuple[int, int] | None = None
         # Faint text on a control waits for a tap on that control: a control that does nothing is
         # disabled, and WCAG 1.4.3 exempts text in inactive controls.
         self._faint_controls: dict[tuple[str, Widget], tuple[View, str]] = {}
@@ -107,7 +112,7 @@ class BugOracle(Oracle):
                 prior_down = history[end - 1]
                 if self._action_label(prior_down.before, previous.action) == label:
                     prior_bytes = self._memory(prior_down)
-                    if prior_bytes is not None and mapped - prior_bytes >= 4 * MIB and mapped <= floor:
+                    if prior_bytes is not None and mapped - prior_bytes >= 4 * MIB and mapped <= floor + MEMORY_NOISE:
                         return (after - before) + (mapped - prior_bytes)
                     return None
             floor = min(floor, mapped)
@@ -121,11 +126,24 @@ class BugOracle(Oracle):
 
     def _app_state(self, facts: Facts):
         # Thread scheduling can change between samples without any app response.
+        process = self._process(facts)
         return (
-            self._process(facts),
+            {key: value for key, value in process.items() if key != "memory_bytes"} if process else None,
             {(thread["tid"], thread["blocked_on_pid"]) for thread in facts["threads"]
              if thread["pid"] == self.pid},
         )
+
+    def _moved(self, earlier: Facts, later: Facts) -> bool:
+        """True when the app state changed between two samples, memory noise excluded."""
+        if self._app_state(earlier) != self._app_state(later):
+            return True
+        before, after = self._process(earlier), self._process(later)
+        if before is None or after is None:
+            return False
+        first, second = before["memory_bytes"], after["memory_bytes"]
+        if first is None or second is None:
+            return first != second
+        return abs(second - first) >= MEMORY_NOISE
 
     def _process(self, facts: Facts) -> Process | None:
         return next((proc for proc in facts["processes"] if proc["pid"] == self.pid), None)
@@ -134,8 +152,7 @@ class BugOracle(Oracle):
         down, up = history[end - 1:end + 1]
         before = history[end - 2].facts if end >= 2 else down.facts
         return (up.after.key != down.before.key or self._new_frame(down, up)
-                or self._app_state(before) != self._app_state(down.facts)
-                or self._app_state(down.facts) != self._app_state(up.facts)
+                or self._moved(before, down.facts) or self._moved(down.facts, up.facts)
                 or any(entry["pid"] == self.pid for step in (down, up)
                        for entry in step.facts["logs"] + step.facts["crashes"]))
 
@@ -169,6 +186,8 @@ class BugOracle(Oracle):
 
     def _findings(self, history: tuple[Step, ...]):
         step = history[-1]
+        if blocked_thread(step.facts, self.pid, self.ui_tid) is None:
+            self._hang = None
         for view in (step.before, step.after):
             if view.key not in self._inspected:
                 self._inspected.add(view.key)
@@ -196,12 +215,16 @@ class BugOracle(Oracle):
             found = blocked_thread(step.facts, self.pid, self.ui_tid)
             peer = found[1] if found else None
             if still and peer:
-                who = "The UI thread" if found[0] == 1 else f"Thread {found[0]}"
-                name = next((proc["name"] for proc in step.facts["processes"]
-                             if proc["pid"] == peer and proc["name"]), f"process {peer}")
-                label = self._action_label(origin, step.action)
-                yield ("freeze", origin, f"{label} froze the screen for {step.elapsed_ms / 1000:g} s. "
-                       f"{who} was blocked on {name}.")
+                # The same thread still waiting on the same process since an earlier freeze is the
+                # same hang: a tap on another screen while it lasts adds no finding.
+                if self._hang != found:
+                    self._hang = found
+                    who = "The UI thread" if found[0] == 1 else f"Thread {found[0]}"
+                    name = next((proc["name"] for proc in step.facts["processes"]
+                                 if proc["pid"] == peer and proc["name"]), f"process {peer}")
+                    label = self._action_label(origin, step.action)
+                    yield ("freeze", origin, f"{label} froze the screen for {step.elapsed_ms / 1000:g} s. "
+                           f"{who} was blocked on {name}.")
             elif self._new_frame(down, step) and step.elapsed_ms > self.response_limit_ms:
                 label = self._action_label(origin, step.action)
                 yield ("slow_response", origin, f"{label} took {step.elapsed_ms} ms to show a new frame. "
@@ -222,6 +245,7 @@ class BugOracle(Oracle):
             self._reported.clear()
             self._inspected.clear()
             self._faint_controls.clear()
+            self._hang = None
         self._last_step, self._last_count = history[-1], len(history)
         bugs = []
         for kind, view, summary in self._findings(history):

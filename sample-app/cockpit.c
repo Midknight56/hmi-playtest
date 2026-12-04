@@ -10,6 +10,9 @@
 #include <unistd.h>
 
 enum { WIDTH = 1280, HEIGHT = 768, MAX_CONTROLS = 12 };
+/* Menu rail on the left, screen on the right. */
+enum { RAIL_WIDTH = 296, DECK_WIDTH = WIDTH - RAIL_WIDTH, MARGIN = 48, CARD_WIDTH = DECK_WIDTH - 2 * MARGIN,
+       ACTION_WIDTH = 436, ACTION_GAP = 16, ACTION_HEIGHT = 124, ACTION_TOP = 444, OVERLAP_PIXELS = 62 };
 enum { PAGE_HOME, PAGE_CLIMATE, PAGE_NAVIGATION, PAGE_MEDIA, PAGE_ALERTS, PAGE_COUNT };
 enum { DEFROST = PAGE_COUNT, TEMP_UP, TEMP_DOWN, FAN, NEXT_TURN, CLEAR_ROUTE,
        PLAY_PAUSE, NEXT_TRACK, LOAD_COVER, ACK, RESTORE };
@@ -146,23 +149,29 @@ static void show_page(Cockpit *app, int page)
 
     const Page *data = &pages[page];
     GtkWidget *root = gtk_window_get_child(GTK_WINDOW(app->window));
-    GtkWidget *deck = app->deck = place(root, gtk_fixed_new(), NULL, 0, 132, WIDTH, 580);
-    record(app, label(deck, data->title, "heading", 48, 28, 1184, 82), "heading");
+    GtkWidget *deck = app->deck = place(root, gtk_fixed_new(), NULL, RAIL_WIDTH, 0, DECK_WIDTH, HEIGHT);
+    record(app, label(deck, data->title, "heading", MARGIN, 36, CARD_WIDTH, 82), "heading");
 
-    GtkWidget *card = place(deck, gtk_fixed_new(), "status-card", 48, 138, 1184, 226);
-    label(card, data->field, "field", 36, 39, 1080, 36);
+    GtkWidget *card = place(deck, gtk_fixed_new(), "status-card", MARGIN, 138, CARD_WIDTH, 274);
+    label(card, data->field, "field", 36, 52, CARD_WIDTH - 72, 36);
     gboolean cut = page == PAGE_NAVIGATION && planted(app, CUT_TEXT);
-    app->status = label(card, "", "status", 36, 86, cut ? 214 : 1080, 88);
+    app->status = label(card, "", "status", 36, 112, cut ? 214 : CARD_WIDTH - 72, 88);
     if (cut) gtk_label_set_ellipsize(GTK_LABEL(app->status), PANGO_ELLIPSIZE_END);
     if (page == PAGE_ALERTS && planted(app, LOW_CONTRAST))
         gtk_widget_add_css_class(app->status, "muted");
     record(app, app->status, "status");
 
-    for (unsigned i = 0; i < G_N_ELEMENTS(data->actions) && data->actions[i].text; ++i) {
-        int x = 48 + 300 * (int)i;
-        if (page == PAGE_ALERTS && i == 1 && planted(app, OVERLAP)) x = 270;
+    unsigned total = 0;
+    while (total < G_N_ELEMENTS(data->actions) && data->actions[total].text) ++total;
+    for (unsigned i = 0; i < total; ++i) {
+        /* Two columns of equal buttons. Each is under half the screen width. */
+        int column = (int)(i % 2), row = (int)(i / 2);
+        int x = MARGIN + (ACTION_WIDTH + ACTION_GAP) * column;
+        int width = ACTION_WIDTH;
+        if (page == PAGE_ALERTS && i == 1 && planted(app, OVERLAP)) x = MARGIN + ACTION_WIDTH - OVERLAP_PIXELS;
         button(app, deck, data->actions[i].text, data->actions[i].action,
-               i == 0 ? "primary" : NULL, x, 408, 284, 106);
+               i == 0 ? "primary" : NULL, x, ACTION_TOP + (ACTION_HEIGHT + ACTION_GAP) * row,
+               width, ACTION_HEIGHT);
     }
     refresh_status(app);
 }
@@ -321,9 +330,9 @@ static void activate(GtkApplication *application, gpointer user)
 
     GtkWidget *root = gtk_fixed_new();
     gtk_window_set_child(window, root);
-    GtkWidget *rail = place(root, gtk_fixed_new(), "rail", 0, 0, WIDTH, 132);
+    GtkWidget *rail = place(root, gtk_fixed_new(), "rail", 0, 0, RAIL_WIDTH, HEIGHT);
     for (int i = 0; i < PAGE_COUNT; ++i)
-        app->tabs[i] = button(app, rail, pages[i].tab, i, "tab", 48 + 240 * i, 22, 224, 88);
+        app->tabs[i] = button(app, rail, pages[i].tab, i, "tab", 24, 40 + 128 * i, RAIL_WIDTH - 24, 104);
     show_page(app, PAGE_HOME);
     gtk_widget_realize(app->window);
     g_signal_connect(gtk_widget_get_frame_clock(app->window), "after-paint",

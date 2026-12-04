@@ -1,2 +1,1 @@
-Self test of the film check: a frame with a forbidden word was planted on purpose, and the check must fail on it.
 FAIL film: forbidden word "sandbox" at 0.40 s

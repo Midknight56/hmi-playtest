@@ -68,6 +68,29 @@ class OracleTest(unittest.TestCase):
         self.assertIn("4.2 s", bug.summary)
         self.assertIn("mediasvc", bug.summary)
 
+    def test_taps_during_one_hang_are_one_freeze_and_a_later_hang_is_another(self):
+        blocked = {"pid": PID, "tid": 1, "state": "STATE_REPLY", "blocked_on_pid": PEER}
+        stuck, clear = facts(threads=[blocked]), facts()
+        screens = [View(f"screen-{number}", Frame(number, 1, 1, ()), ()) for number in range(1, 4)]
+
+        def tap_on(view, observed, elapsed=4200):
+            # The frame never changes: the app is waiting on the media service.
+            return (Step(view, Action(InputKind.DOWN, 20, 30), view, observed, 0),
+                    Step(view, Action(InputKind.UP, 20, 30), view, observed, elapsed))
+
+        # One hang begins on screen 1 and lasts while the explorer taps on three screens.
+        during = [*tap_on(screens[0], stuck), *tap_on(screens[1], stuck), *tap_on(screens[2], stuck),
+                  *tap_on(screens[1], stuck), *tap_on(screens[0], stuck)]
+        bugs = findings(BugOracle(PID), during)
+        self.assertEqual([(bug.kind, bug.screen) for bug in bugs], [("freeze", "screen-1")])
+        self.assertEqual(len(bugs[0].actions), 2)
+
+        # The service answers, the app runs again, and a second hang on another screen is a new finding.
+        later = [*during, *tap_on(screens[0], clear, 40), *tap_on(screens[2], stuck), *tap_on(screens[1], stuck)]
+        bugs = findings(BugOracle(PID), later)
+        self.assertEqual([(bug.kind, bug.screen) for bug in bugs],
+                         [("freeze", "screen-1"), ("freeze", "screen-3")])
+
     def test_freeze_finds_the_waiting_thread_when_it_is_not_thread_1(self):
         idle = {"pid": PID, "tid": 1, "state": "STATE_RECEIVE", "blocked_on_pid": None}
         waiting = {"pid": PID, "tid": 3, "state": "STATE_REPLY", "blocked_on_pid": PEER}
@@ -103,6 +126,15 @@ class OracleTest(unittest.TestCase):
         unrelated = Step(END, Action(InputKind.POINTER), END, facts(8 * MIB), 0)
         bug, = rules.check((first, second, unrelated, third, fourth))
         self.assertEqual(bug.kind, "memory_growth")
+
+    def test_a_dip_of_page_size_between_two_leaking_taps_is_not_a_fix(self):
+        # The process memory moves by 128 to 192 KiB between samples with no tap at all.
+        noise = 192 * 1024
+        first, second = tap(after_facts=facts(8 * MIB))
+        third = Step(END, DOWN, END, facts(8 * MIB - noise), 0)
+        fourth = Step(END, UP, END, facts(16 * MIB - noise), 40)
+        bug, = BugOracle(PID).check((first, second, third, fourth))
+        self.assertEqual((bug.kind, bug.actions), ("memory_growth", (DOWN, UP, DOWN, UP)))
 
     def test_delay_can_repaint_the_same_pixels(self):
         same_screen = View(START.key, Frame(3, 1, 1, ()), ())
@@ -184,6 +216,10 @@ class DrawnFrameTest(unittest.TestCase):
         self.assertIn("Reserve", bug.summary)
         changed_facts = Step(start, first[1], start, facts(MIB), 40)
         self.assertEqual(findings(BugOracle(PID), (down, changed_facts, peer_down, peer_up)), [])
+        # Memory that moves by less than 1 MiB with no app response is sampling noise, not a response.
+        jitter = Step(start, first[1], start, facts(192 * 1024), 40)
+        bug, = findings(BugOracle(PID), (down, jitter, peer_down, peer_up))
+        self.assertEqual((bug.kind, bug.screen), ("dead_button", start.key))
         counter = View(start.key, Frame(12, start.frame.width, start.frame.height,
                                        start.frame.tiles), start.widgets)
         painted = Step(start, first[1], counter, facts(), 40)
@@ -193,19 +229,21 @@ class DrawnFrameTest(unittest.TestCase):
         self.assertEqual(findings(BugOracle(PID), (committed, released, peer_down, peer_up)), [])
 
 
-CLIMATE = (400, 66)
-NAVIGATION = (640, 66)
-MEDIA = (880, 66)
-ALERTS = (1120, 66)
+# Centres of the controls in the cockpit: menu rail on the left, two columns of actions on the right.
+CLIMATE = (160, 220)
+NAVIGATION = (160, 348)
+MEDIA = (160, 476)
+ALERTS = (160, 604)
+FIRST, SECOND, THIRD, FOURTH = (562, 506), (1014, 506), (562, 646), (1014, 646)
 SCENARIOS = {
-    "crash": ("climate", (CLIMATE, (1090, 593))),
-    "freeze": ("climate", (CLIMATE, (188, 593))),
+    "crash": ("climate", (CLIMATE, FOURTH)),
+    "freeze": ("climate", (CLIMATE, FIRST)),
     # Let the new view settle before comparing two controls on it.
-    "dead_button": ("climate", (CLIMATE, None, (490, 593), (790, 593))),
+    "dead_button": ("climate", (CLIMATE, None, SECOND, THIRD)),
     "cut_text": ("navigation", (NAVIGATION,)),
     "overlap": ("alerts", (ALERTS,)),
-    "slow_response": ("media", (MEDIA, (490, 593))),
-    "memory_growth": ("media", (MEDIA, (790, 593), (790, 593))),
+    "slow_response": ("media", (MEDIA, SECOND)),
+    "memory_growth": ("media", (MEDIA, THIRD, THIRD)),
     "low_contrast": ("alerts", (ALERTS,)),
 }
 
@@ -229,9 +267,9 @@ class Route:
 def run_target(name, port):
     found = false_alarms = 0
     failures = []
-    clean = (CLIMATE, None, (490, 593), (790, 593), (188, 593), (1090, 593),
-             NAVIGATION, (188, 593), (490, 593), MEDIA, (188, 593),
-             (490, 593), (790, 593), (790, 593), ALERTS, (188, 593), (490, 593))
+    clean = (CLIMATE, None, SECOND, THIRD, FIRST, FOURTH,
+             NAVIGATION, FIRST, SECOND, MEDIA, FIRST,
+             SECOND, THIRD, THIRD, ALERTS, FIRST, SECOND)
     for kind, (screen, points) in [*SCENARIOS.items(), ("", ("all five screens", clean))]:
         options = ["--bugs", kind] if kind else []
         pid = int(subprocess.check_output(["bash", "sample-app/reset.sh", name, *options],

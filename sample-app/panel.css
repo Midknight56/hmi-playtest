@@ -1,59 +1,65 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 window {
-    background: #111517;
-    color: #f2f6f5;
+    background: #232019;
+    color: #f5efe6;
     font-family: sans-serif;
 }
 .rail {
-    background: #171c1f;
-    border-bottom: 1px solid #30383b;
+    background: #1a1812;
 }
 .heading {
-    color: #f2f6f5;
+    color: #f5efe6;
     font-size: 60px;
     font-weight: 800;
 }
 .status-card {
-    background: #1e2728;
-    border: 1px solid #394647;
-    border-left: 4px solid #52bdaa;
+    background: #2f2a22;
+    border: 1px solid #4a4236;
+    border-left: 6px solid #3a86ff;
     border-radius: 22px;
 }
 .field {
-    color: #b3c1c0;
+    color: #d3c8b6;
     font-size: 23px;
     font-weight: 600;
 }
 .status {
-    color: #f2f6f5;
-    font-size: 44px;
+    color: #f5efe6;
+    font-size: 36px;
     font-weight: 750;
 }
 .status.muted {
-    color: #24302f;
+    color: #38322a;
 }
 button {
-    background: #252d30;
-    border: 1px solid #404b4f;
-    border-radius: 16px;
+    background: #3a342a;
+    border: 1px solid #5c4f3d;
+    border-radius: 20px;
     box-shadow: none;
-    color: #f2f6f5;
+    color: #f5efe6;
     font-size: 27px;
     font-weight: 700;
 }
 button.tab {
-    background: #20272a;
-    border-color: #303b3e;
+    background: #26231b;
+    border-color: #3d362b;
+    border-radius: 20px 0 0 20px;
     font-size: 24px;
 }
-button.selected, button.primary {
-    background: #1d4640;
-    border-color: #52bdaa;
+button.primary {
+    background: #4a2a12;
+    border-color: #ff7a1a;
+}
+/* The tab of the open screen joins the screen: same colour, orange bar on the left. */
+button.selected {
+    background: #232019;
+    border-color: #232019;
+    border-left: 10px solid #ff7a1a;
 }
 button:active {
-    background: #306057;
+    background: #7a3a0e;
 }
 button:focus-visible {
-    outline: 2px solid #83d7ca;
+    outline: 2px solid #ff7a1a;
     outline-offset: 2px;
 }

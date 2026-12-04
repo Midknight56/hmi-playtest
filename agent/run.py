@@ -134,7 +134,7 @@ def _report(screens, findings, out, *, observed_only, rejected, text):
     if rejected:
         notes.append(f"Candidates that did not match on three fresh replays: {rejected}.")
     aside = "".join(f'<p class="empty">{note}</p>' for note in notes)
-    page = page.replace('<main class="wrap">', f'<main class="wrap">{aside}', 1)
+    page = page.replace('<main>', f'<main>{aside}', 1)
     report.write_text(page, encoding="utf-8")
     return report
 

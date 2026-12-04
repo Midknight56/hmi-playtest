@@ -16,6 +16,7 @@ The sample cockpit has a switch for each planted bug. A clean tour with the swit
 * On the disposable test image the probe starts as root to open the privileged display and input provider contexts, then drops to the system logger's ordinary account (user 21) with a locked list of abilities before it serves any request. The test window runs as the regular guest user.
 * Our native probe reads the display, delivers input and gathers facts. A single connection carries all three. The probe serves all of it as the local device `/dev/playprobe` and opens no network port. A small relay (`probe/relay/relay.c`) holds the host's connection and passes each request to the device; it runs as an ordinary user with its abilities locked. The older direct socket stays behind `PLAYPROBE_PATH=socket` for comparison only.
 * The host reads text using optical character recognition. Plain rules decide findings. An optional local model or a model using the user's own key suggests actions. The judge can use the plain policy.
+* One hang is one finding. While the same thread keeps waiting on the same process, taps on other screens are not new freezes. A freeze after the thread ran again is a new finding.
 * Run tests against our own app or open source apps built for the test. Report app behavior. Measure our code.
 * The probe serves full frames, changed tiles, touch input, process facts and the local device. The host explores, confirms, shortens and writes tests.
 

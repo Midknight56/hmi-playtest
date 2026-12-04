@@ -1,3 +1,3 @@
-PASS film: 600 frames read (67 distinct).
+PASS film: 600 frames read (64 distinct).
 PASS opening: cockpit controls at 0.80 s.
 PASS captions: 9 within 60.00 s. No audio stream.

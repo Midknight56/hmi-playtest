@@ -17,7 +17,7 @@ T5 sends taps through the probe and checks that each change is visible. The clea
 
 ## Screens and actions
 
-All five tabs stay visible. The tabs are 88 pixels tall and the action buttons are 106 pixels tall. Switching tabs keeps the state of each screen.
+All five tabs stay visible in a menu rail on the left. The tab of the open screen joins the screen. The tabs are 104 pixels tall and the action buttons are 124 pixels tall. Switching tabs keeps the state of each screen.
 
 | Tab | Heading | Starting status | Actions |
 | --- | --- | --- | --- |
